@@ -6,6 +6,16 @@ import api from '../../lib/api';
 import { useAuthStore } from '../../store/authStore';
 import { getImageUrl } from '../../lib/utils';
 import MediaSelector, { type MediaLibraryItem } from '../../components/admin/MediaSelector';
+import HomeContentTab from '../../components/admin/HomeContentTab';
+import {
+  DEFAULT_PHILOSOPHY_CARDS,
+  DEFAULT_PHILOSOPHY_SECTION,
+  DEFAULT_QUICK_LINKS,
+  DEFAULT_QUICK_SECTION,
+  DEFAULT_RECOGNITION_SECTION,
+  DEFAULT_WHY_SECTION,
+  parsePhilosophyCards,
+} from '../../lib/homeDefaults';
 
 interface SettingsData {
   site_name: string;
@@ -38,6 +48,23 @@ interface SettingsData {
   header_button_label: string;
   header_button_url: string;
   login_bg_image: string;
+  home_why_eyebrow: string;
+  home_why_title: string;
+  home_why_subtitle: string;
+  home_stat_santri_desc: string;
+  home_stat_asatidz_desc: string;
+  home_stat_alumni_desc: string;
+  home_stat_institusi_desc: string;
+  home_philosophy_eyebrow: string;
+  home_philosophy_title: string;
+  home_philosophy_subtitle: string;
+  home_philosophy_cards: string;
+  home_quick_eyebrow: string;
+  home_quick_title: string;
+  home_quick_links: string;
+  home_recognition_eyebrow: string;
+  home_recognition_title: string;
+  home_recognition_subtitle: string;
 }
 
 const DEFAULT_SETTINGS: SettingsData = {
@@ -71,15 +98,33 @@ const DEFAULT_SETTINGS: SettingsData = {
   header_button_label: 'Daftar',
   header_button_url: '/kontak',
   login_bg_image: '',
+  home_why_eyebrow: DEFAULT_WHY_SECTION.eyebrow,
+  home_why_title: DEFAULT_WHY_SECTION.title,
+  home_why_subtitle: DEFAULT_WHY_SECTION.subtitle,
+  home_stat_santri_desc: DEFAULT_WHY_SECTION.santri_desc,
+  home_stat_asatidz_desc: DEFAULT_WHY_SECTION.asatidz_desc,
+  home_stat_alumni_desc: DEFAULT_WHY_SECTION.alumni_desc,
+  home_stat_institusi_desc: DEFAULT_WHY_SECTION.institusi_desc,
+  home_philosophy_eyebrow: DEFAULT_PHILOSOPHY_SECTION.eyebrow,
+  home_philosophy_title: DEFAULT_PHILOSOPHY_SECTION.title,
+  home_philosophy_subtitle: DEFAULT_PHILOSOPHY_SECTION.subtitle,
+  home_philosophy_cards: JSON.stringify(DEFAULT_PHILOSOPHY_CARDS),
+  home_quick_eyebrow: DEFAULT_QUICK_SECTION.eyebrow,
+  home_quick_title: DEFAULT_QUICK_SECTION.title,
+  home_quick_links: JSON.stringify(DEFAULT_QUICK_LINKS),
+  home_recognition_eyebrow: DEFAULT_RECOGNITION_SECTION.eyebrow,
+  home_recognition_title: DEFAULT_RECOGNITION_SECTION.title,
+  home_recognition_subtitle: DEFAULT_RECOGNITION_SECTION.subtitle,
 };
 
 export default function Settings() {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'umum' | 'header' | 'sidebar'>('umum');
+  const [activeTab, setActiveTab] = useState<'umum' | 'header' | 'sidebar' | 'beranda'>('umum');
   const [edits, setEdits] = useState<Partial<SettingsData>>({});
 
   const [showSuccess, setShowSuccess] = useState(false);
   const [isMediaSelectorOpen, setIsMediaSelectorOpen] = useState(false);
+  const [activePhilosophyMediaIdx, setActivePhilosophyMediaIdx] = useState<number | null>(null);
   const [activeMediaField, setActiveMediaField] = useState<
     'site_logo' | 'site_favicon' | 'sidebar_banner_image' | 'site_logo_landscape' | 'login_bg_image' | null
   >(null);
@@ -112,6 +157,7 @@ export default function Settings() {
     mutationFn: (data: SettingsData) => api.post('/settings', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['home-data'] });
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
     },
@@ -139,16 +185,28 @@ export default function Settings() {
   const openMediaSelector = (
     field: 'site_logo' | 'site_favicon' | 'sidebar_banner_image' | 'site_logo_landscape' | 'login_bg_image'
   ) => {
+    setActivePhilosophyMediaIdx(null);
     setActiveMediaField(field);
     setIsMediaSelectorOpen(true);
   };
 
+  const openPhilosophyMediaSelector = (index: number) => {
+    setActiveMediaField(null);
+    setActivePhilosophyMediaIdx(index);
+    setIsMediaSelectorOpen(true);
+  };
+
   const onMediaSelect = (media: MediaLibraryItem) => {
-    if (activeMediaField) {
+    if (activePhilosophyMediaIdx !== null) {
+      const cards = parsePhilosophyCards(settings.home_philosophy_cards);
+      const next = cards.map((c, i) => (i === activePhilosophyMediaIdx ? { ...c, image_path: media.file_path } : c));
+      setEdits((prev) => ({ ...prev, home_philosophy_cards: JSON.stringify(next) }));
+    } else if (activeMediaField) {
       setEdits((prev) => ({ ...prev, [activeMediaField]: media.file_path }));
     }
     setIsMediaSelectorOpen(false);
     setActiveMediaField(null);
+    setActivePhilosophyMediaIdx(null);
   };
 
   const clearImage = (
@@ -216,6 +274,13 @@ export default function Settings() {
           className={`px-6 py-2.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'sidebar' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
         >
           Banner Sidebar
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('beranda')}
+          className={`px-6 py-2.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'beranda' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+        >
+          Konten Beranda
         </button>
       </div>
 
@@ -596,6 +661,15 @@ export default function Settings() {
                     </div>
                 </div>
             </div>
+        </div>
+
+        {/* TAB KONTEN BERANDA */}
+        <div className={activeTab === 'beranda' ? 'block space-y-8' : 'hidden'}>
+          <HomeContentTab
+            settings={settings}
+            onChangeField={(name, value) => setEdits((prev) => ({ ...prev, [name]: value }))}
+            onSelectPhilosophyImage={openPhilosophyMediaSelector}
+          />
         </div>
 
       </form>

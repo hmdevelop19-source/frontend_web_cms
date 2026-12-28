@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
+  Award,
   BookOpen,
   Building2,
   Calendar as CalendarIcon,
@@ -9,22 +10,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Compass,
   ExternalLink,
   Globe,
   GraduationCap,
-  History,
   Image as ImageIcon,
   Loader2,
   Mail,
   MapPin,
-  Megaphone,
-  Newspaper,
   Phone,
   Play,
   Send,
   Star,
-  Target,
   User,
   Users,
   X,
@@ -34,6 +30,15 @@ import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { useSettingsStore } from '../../store/settingsStore';
 import { getImageUrl } from '../../lib/utils';
+import {
+  DEFAULT_PHILOSOPHY_SECTION,
+  DEFAULT_QUICK_SECTION,
+  DEFAULT_RECOGNITION_SECTION,
+  DEFAULT_WHY_SECTION,
+  getHomeIcon,
+  parsePhilosophyCards,
+  parseQuickLinks,
+} from '../../lib/homeDefaults';
 import SEO from '../../components/SEO';
 import Skeleton from '../../components/ui/Skeleton';
 import EditorialCover from '../../components/ui/EditorialCover';
@@ -148,6 +153,7 @@ export default function Home() {
   const video = data?.featured_video;
   const gallery = useMemo(() => data?.gallery ?? [], [data?.gallery]);
   const facilities = useMemo(() => data?.facilities ?? [], [data?.facilities]);
+  const recognitions = useMemo(() => data?.recognitions ?? [], [data?.recognitions]);
 
   useEffect(() => {
     if (banners.length > 1) {
@@ -288,28 +294,32 @@ export default function Home() {
     {
       val: settings?.stats_santri || (data?.stats?.santri && data.stats.santri !== '3.275' ? data.stats.santri : '1.589'),
       label: 'Santri Aktif',
-      desc: 'Putra & Putri mukim dalam pembinaan adab & kitab.',
+      desc: settings?.home_stat_santri_desc || DEFAULT_WHY_SECTION.santri_desc,
       icon: Users,
     },
     {
       val: settings?.stats_asatidz || (data?.stats?.asatidz && data.stats.asatidz !== '214' ? data.stats.asatidz : '120'),
       label: 'Asatidz',
-      desc: 'Tenaga pendidik berdedikasi di bidang turats & sains.',
+      desc: settings?.home_stat_asatidz_desc || DEFAULT_WHY_SECTION.asatidz_desc,
       icon: GraduationCap,
     },
     {
       val: settings?.stats_alumni || data?.stats?.alumni || '12.4k',
       label: 'Alumni',
-      desc: 'Berkiprah di perguruan tinggi & pengabdian masyarakat.',
+      desc: settings?.home_stat_alumni_desc || DEFAULT_WHY_SECTION.alumni_desc,
       icon: Globe,
     },
     {
       val: settings?.stats_institusi || (data?.stats?.institusi && data.stats.institusi !== '6' ? data.stats.institusi : '5'),
       label: 'Institusi',
-      desc: 'Unit pendidikan terpadu dari tingkat dasar hingga tinggi.',
+      desc: settings?.home_stat_institusi_desc || DEFAULT_WHY_SECTION.institusi_desc,
       icon: Building2,
     },
   ];
+
+  const whyEyebrow = settings?.home_why_eyebrow || DEFAULT_WHY_SECTION.eyebrow;
+  const whyTitle = settings?.home_why_title || DEFAULT_WHY_SECTION.title;
+  const whySubtitle = settings?.home_why_subtitle || DEFAULT_WHY_SECTION.subtitle;
 
   const isSeededBanner = activeBanner?.title && SEEDED_BANNER_TITLES.includes(activeBanner.title);
   const heroTitle =
@@ -335,45 +345,31 @@ export default function Home() {
     ? getImageUrl(gallery[1].file_path)
     : facilities[1]?.image_url || '/hero-panyeppen.jpg';
 
-  const philosophyCards = [
-    {
-      title: 'Sejarah Institusi',
-      subtitle: 'Sanad perjuangan & dedikasi lintas generasi.',
-      to: '/profil/sejarah',
-      img: gallery[0]?.file_path ? getImageUrl(gallery[0].file_path) : '/hero-panyeppen.jpg',
-      icon: BookOpen,
-    },
-    {
-      title: 'Visi Utama',
-      subtitle: 'Mencetak insan berilmu, beradab, dan berwawasan global.',
-      to: '/profil/visi-misi',
-      img: gallery[1]?.file_path ? getImageUrl(gallery[1].file_path) : facilities[0]?.image_url || '/hero-panyeppen.jpg',
-      icon: Target,
-    },
-    {
-      title: 'Misi Strategis',
-      subtitle: 'Otak Amerika, Berhati Ka’bah dalam kurikulum terpadu.',
-      to: '/profil/misi-strategis',
-      img: gallery[2]?.file_path ? getImageUrl(gallery[2].file_path) : facilities[1]?.image_url || '/hero-panyeppen.jpg',
-      icon: Compass,
-    },
-    {
-      title: 'Silsilah Pengasuh',
-      subtitle: 'Jejak kepemimpinan para Masyayikh dari masa ke masa.',
-      to: '/silsilah-pengasuh',
-      img: activeLeader?.photo ? getImageUrl(activeLeader.photo) : '/hero-panyeppen.jpg',
-      icon: History,
-    },
+  const philosophyEyebrow = settings?.home_philosophy_eyebrow || DEFAULT_PHILOSOPHY_SECTION.eyebrow;
+  const philosophyTitle = settings?.home_philosophy_title || DEFAULT_PHILOSOPHY_SECTION.title;
+  const philosophySubtitle = settings?.home_philosophy_subtitle || DEFAULT_PHILOSOPHY_SECTION.subtitle;
+  const fallbackPhilosophyImgs = [
+    photoOne,
+    photoTwo,
+    gallery[2]?.file_path ? getImageUrl(gallery[2].file_path) : facilities[2]?.image_url || '/hero-panyeppen.jpg',
+    activeLeader?.photo ? getImageUrl(activeLeader.photo) : '/hero-panyeppen.jpg',
   ];
+  const philosophyCards = parsePhilosophyCards(settings?.home_philosophy_cards).map((card, idx) => ({
+    ...card,
+    img: card.image_path ? getImageUrl(card.image_path) : fallbackPhilosophyImgs[idx % fallbackPhilosophyImgs.length],
+    iconComponent: getHomeIcon(card.icon, BookOpen),
+  }));
 
-  const quickLaunchItems = [
-    { label: 'News Pesantren', desc: 'Berita & Prestasi', to: '/news-pesantren', icon: Newspaper },
-    { label: 'Kalender Agenda', desc: 'Masehi & Hijriah', to: '/agenda', icon: CalendarIcon },
-    { label: 'Pengumuman', desc: 'Maklumat Resmi', to: '/pengumuman', icon: Megaphone },
-    { label: 'Fasilitas Kampus', desc: 'Sarana Santri', to: '/fasilitas', icon: Building2 },
-    { label: 'Lensa Galeri', desc: 'Dokumentasi Foto', to: '/galeri', icon: ImageIcon },
-    { label: 'Layanan Kontak', desc: 'Pendaftaran & Info', to: '/kontak', icon: Phone },
-  ];
+  const quickEyebrow = settings?.home_quick_eyebrow || DEFAULT_QUICK_SECTION.eyebrow;
+  const quickTitle = settings?.home_quick_title || DEFAULT_QUICK_SECTION.title;
+  const quickLaunchItems = parseQuickLinks(settings?.home_quick_links).map((item) => ({
+    ...item,
+    iconComponent: getHomeIcon(item.icon, CalendarIcon),
+  }));
+
+  const recognitionEyebrow = settings?.home_recognition_eyebrow || DEFAULT_RECOGNITION_SECTION.eyebrow;
+  const recognitionTitle = settings?.home_recognition_title || DEFAULT_RECOGNITION_SECTION.title;
+  const recognitionSubtitle = settings?.home_recognition_subtitle || DEFAULT_RECOGNITION_SECTION.subtitle;
 
   return (
     <div className="bg-surface w-full">
@@ -640,13 +636,13 @@ export default function Home() {
         <div className="max-w-[1260px] mx-auto px-md sm:px-xl">
           <BentoReveal className="text-center max-w-[760px] mx-auto flex flex-col items-center gap-sm mb-xl sm:mb-2xl">
             <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
-              Panyeppen Dalam Angka
+              {whyEyebrow}
             </span>
             <h2 className="font-display text-[30px] sm:text-[44px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary">
-              Mengapa Memilih Kami
+              {whyTitle}
             </h2>
             <p className="font-body text-[15px] sm:text-[16px] leading-[25px] text-on-surface-muted text-pretty">
-              Komitmen berkelanjutan dalam menjaga sanad keilmuan Islam, pembinaan adab, serta layanan pendidikan modern.
+              {whySubtitle}
             </p>
           </BentoReveal>
 
@@ -890,23 +886,24 @@ export default function Home() {
         <div className="max-w-[1260px] mx-auto px-md sm:px-xl">
           <BentoReveal className="text-center max-w-[760px] mx-auto flex flex-col items-center gap-sm mb-xl sm:mb-2xl">
             <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
-              Filosofi Pesantren
+              {philosophyEyebrow}
             </span>
             <h2 className="font-display text-[32px] sm:text-[46px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary">
-              Fondasi Keunggulan &amp; Adab
+              {philosophyTitle}
             </h2>
             <p className="font-body text-[15px] sm:text-[16px] leading-[25px] text-on-surface-muted text-pretty">
-              Mewarisi tradisi keilmuan salafush shalih sembari menatap peradaban masa depan dengan visi yang terukur.
+              {philosophySubtitle}
             </p>
           </BentoReveal>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg">
             {philosophyCards.map((card, idx) => {
-              const Icon = card.icon;
+              const Icon = card.iconComponent;
               return (
-                <BentoReveal key={card.to} delay={idx * 70}>
+                <BentoReveal key={`${card.to}-${idx}`} delay={idx * 70}>
                   <Link
                     to={card.to}
+                    data-cursor="view"
                     className="group relative block h-[340px] sm:h-[380px] rounded-[24px] overflow-hidden bg-[#073A2C] shadow-[0_18px_40px_-18px_rgba(11,79,60,0.28)]"
                   >
                     <img
@@ -948,8 +945,79 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 6. Fasilitas & Akses Cepat Portal (Soft Blueprint Tint Band) */}
-      <section className="bg-blueprint-pattern py-2xl sm:py-3xl">
+      {/* 6. Recognition Pondok (Thursina Our Recognition Band on Soft Blueprint Tint) */}
+      {recognitions.length > 0 && (
+        <section className="bg-blueprint-pattern py-2xl sm:py-3xl">
+          <div className="max-w-[1260px] mx-auto px-md sm:px-xl">
+            <BentoReveal className="text-center max-w-[760px] mx-auto flex flex-col items-center gap-sm mb-xl sm:mb-2xl">
+              <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
+                {recognitionEyebrow}
+              </span>
+              <h2 className="font-display text-[30px] sm:text-[44px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary">
+                {recognitionTitle}
+              </h2>
+              <p className="font-body text-[15px] sm:text-[16px] leading-[25px] text-on-surface-muted text-pretty">
+                {recognitionSubtitle}
+              </p>
+            </BentoReveal>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg">
+              {recognitions.map((item, idx) => {
+                const logoSrc = item.logo_url || (item.logo_path ? getImageUrl(item.logo_path) : '');
+                const cardInner = (
+                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-6 shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] hover:shadow-[0_18px_40px_-14px_rgba(11,79,60,0.14)] hover:-translate-y-1 transition-all duration-200 flex flex-col items-center text-center justify-between gap-4 group">
+                    <div className="image-shine w-full h-24 rounded-2xl bg-surface-tinted/70 border border-[#0B4F3C]/10 flex items-center justify-center p-4 overflow-hidden">
+                      {logoSrc ? (
+                        <img
+                          src={logoSrc}
+                          alt={item.title}
+                          loading="lazy"
+                          className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-2xl bg-champagne-gold/15 border border-champagne-gold/30 flex items-center justify-center text-champagne-gold">
+                          <Award className="w-7 h-7" strokeWidth={1.75} aria-hidden="true" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <h3 className="font-display text-[17px] font-extrabold text-primary leading-snug">
+                        {item.title}
+                      </h3>
+                      {item.subtitle && (
+                        <span className="font-label text-[12px] font-medium text-on-surface-muted">
+                          {item.subtitle}
+                        </span>
+                      )}
+                    </div>
+                  </BentoSpotlightCard>
+                );
+
+                return (
+                  <BentoReveal key={item.id} delay={idx * 60}>
+                    {item.link_url ? (
+                      item.link_url.startsWith('http') ? (
+                        <a href={item.link_url} target="_blank" rel="noreferrer" className="block h-full">
+                          {cardInner}
+                        </a>
+                      ) : (
+                        <Link to={item.link_url} className="block h-full">
+                          {cardInner}
+                        </Link>
+                      )
+                    ) : (
+                      cardInner
+                    )}
+                  </BentoReveal>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 7. Fasilitas & Akses Cepat Portal (#FFFFFF Band) */}
+      <section className="bg-surface py-2xl sm:py-3xl border-t border-outline-subtle">
         <div className="max-w-[1260px] mx-auto px-md sm:px-xl space-y-2xl">
           {facilities.length > 0 && (
             <div>
@@ -1020,30 +1088,47 @@ export default function Home() {
           <div>
             <BentoReveal className="text-center max-w-[680px] mx-auto mb-xl">
               <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-on-surface/75">
-                Ekosistem Informasi
+                {quickEyebrow}
               </span>
               <h2 className="font-display text-[26px] sm:text-[34px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary mt-1">
-                Akses Cepat Portal
+                {quickTitle}
               </h2>
             </BentoReveal>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-md">
               {quickLaunchItems.map((item, idx) => {
-                const Icon = item.icon;
+                const Icon = item.iconComponent;
+                const tileContent = (
+                  <>
+                    <div className="w-12 h-12 rounded-2xl bg-white/12 border border-white/15 flex items-center justify-center text-champagne-gold group-hover:bg-champagne-gold group-hover:text-[#073A2C] transition-colors duration-200">
+                      <Icon className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-display text-[14px] font-bold leading-tight">{item.label}</span>
+                      <span className="font-label text-[11px] text-white/70">{item.desc}</span>
+                    </div>
+                  </>
+                );
+
                 return (
-                  <BentoReveal key={item.to} delay={idx * 40}>
-                    <Link
-                      to={item.to}
-                      className="group h-full rounded-[20px] bg-primary hover:bg-primary-hover text-white p-5 flex flex-col items-center text-center justify-center gap-sm shadow-[0_12px_28px_-12px_rgba(11,79,60,0.35)] hover:-translate-y-1 transition-all duration-200"
-                    >
-                      <div className="w-12 h-12 rounded-2xl bg-white/12 border border-white/15 flex items-center justify-center text-champagne-gold group-hover:bg-champagne-gold group-hover:text-[#073A2C] transition-colors duration-200">
-                        <Icon className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-                      </div>
-                      <div className="flex flex-col gap-0.5">
-                        <span className="font-display text-[14px] font-bold leading-tight">{item.label}</span>
-                        <span className="font-label text-[11px] text-white/70">{item.desc}</span>
-                      </div>
-                    </Link>
+                  <BentoReveal key={`${item.to}-${idx}`} delay={idx * 40}>
+                    {item.to.startsWith('http') ? (
+                      <a
+                        href={item.to}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="group h-full rounded-[20px] bg-primary hover:bg-primary-hover text-white p-5 flex flex-col items-center text-center justify-center gap-sm shadow-[0_12px_28px_-12px_rgba(11,79,60,0.35)] hover:-translate-y-1 transition-all duration-200"
+                      >
+                        {tileContent}
+                      </a>
+                    ) : (
+                      <Link
+                        to={item.to}
+                        className="group h-full rounded-[20px] bg-primary hover:bg-primary-hover text-white p-5 flex flex-col items-center text-center justify-center gap-sm shadow-[0_12px_28px_-12px_rgba(11,79,60,0.35)] hover:-translate-y-1 transition-all duration-200"
+                      >
+                        {tileContent}
+                      </Link>
+                    )}
                   </BentoReveal>
                 );
               })}
