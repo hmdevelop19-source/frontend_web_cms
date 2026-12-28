@@ -270,7 +270,7 @@ export default function Home() {
   if (isLoading) {
     return (
       <div className="bg-surface min-h-screen px-3 sm:px-6 pt-3 sm:pt-5 pb-2xl">
-        <div className="rounded-[26px] sm:rounded-[36px] min-h-[540px] sm:min-h-[600px] lg:min-h-[660px] bg-[#0B4F3C] flex flex-col items-center justify-center p-lg gap-md animate-pulse">
+        <div className="rounded-[26px] sm:rounded-[36px] min-h-[640px] sm:min-h-[740px] lg:min-h-[calc(100vh-36px)] xl:min-h-[820px] bg-[#0B4F3C] flex flex-col items-center justify-center p-lg gap-md animate-pulse">
           <div className="w-40 h-4 rounded-full bg-white/15" />
           <div className="w-3/4 max-w-xl h-12 rounded-2xl bg-white/15" />
           <div className="w-1/2 max-w-md h-5 rounded-xl bg-white/10" />
@@ -394,7 +394,7 @@ export default function Home() {
           onClick={() => {
             if (modalVideoEmbedUrl) setActiveVideoUrl(modalVideoEmbedUrl);
           }}
-          className={`relative rounded-[26px] sm:rounded-[36px] overflow-hidden min-h-[540px] sm:min-h-[600px] lg:min-h-[660px] flex items-center justify-center bg-[#073A2C] shadow-[0_28px_70px_-24px_rgba(11,79,60,0.45)] group ${
+          className={`relative rounded-[26px] sm:rounded-[36px] overflow-hidden min-h-[640px] sm:min-h-[740px] lg:min-h-[calc(100vh-36px)] xl:min-h-[820px] flex items-center justify-center bg-[#073A2C] shadow-[0_28px_70px_-24px_rgba(11,79,60,0.45)] group ${
             modalVideoEmbedUrl ? 'cursor-pointer' : ''
           }`}
         >
