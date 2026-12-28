@@ -150,11 +150,11 @@ export function AdaptiveInitialPreloader() {
     };
   }, []);
 
-  // Preload hero poster image so first frame is crisp when preloader opens
+  // Preload aerial hero poster + warm up ambient video header so video starts immediately
   useEffect(() => {
     let cancelled = false;
     const img = new Image();
-    img.src = '/hero-panyeppen.jpg';
+    img.src = '/hero-poster.jpg';
     if (img.complete) {
       setHeroImageReady(true);
     } else {
@@ -165,8 +165,15 @@ export function AdaptiveInitialPreloader() {
         if (!cancelled) setHeroImageReady(true);
       };
     }
+
+    const vid = document.createElement('video');
+    vid.preload = 'auto';
+    vid.muted = true;
+    vid.src = '/hero-ambient.mp4';
+
     return () => {
       cancelled = true;
+      vid.src = '';
     };
   }, []);
 

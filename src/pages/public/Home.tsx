@@ -107,7 +107,12 @@ export default function Home() {
   const { settings } = useSettingsStore();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
-  const [shouldLoadAmbientVideo, setShouldLoadAmbientVideo] = useState(false);
+  const [allowAmbientVideo] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return !(conn?.saveData || reduced);
+  });
   const heroRef = useRef<HTMLElement>(null);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
 
@@ -244,21 +249,16 @@ export default function Home() {
     ? `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`
     : videoUrl;
 
-  // Defer ambient MP4 video hydration after initial paint & respect data-saver/viewport visibility
+  // Auto-play ambient MP4 immediately once hero mounts & pause when scrolled offscreen
   useEffect(() => {
-    if (!ambientVideoSrc || typeof window === 'undefined') return;
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (conn?.saveData || reduced) return;
-
-    const timer = window.setTimeout(() => setShouldLoadAmbientVideo(true), 600);
-    return () => window.clearTimeout(timer);
-  }, [ambientVideoSrc]);
-
-  useEffect(() => {
+    if (isLoading || !allowAmbientVideo) return;
     const el = heroRef.current;
     const vid = heroVideoRef.current;
-    if (!el || !vid || !shouldLoadAmbientVideo) return;
+    if (!el || !vid) return;
+
+    vid.muted = true;
+    vid.defaultMuted = true;
+    vid.play().catch(() => {});
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -272,7 +272,7 @@ export default function Home() {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [shouldLoadAmbientVideo]);
+  }, [isLoading, allowAmbientVideo, ambientVideoSrc]);
 
   if (isLoading) {
     return (
@@ -333,7 +333,7 @@ export default function Home() {
     !activeBanner.image_path.includes('photo-1541339907198') &&
     !activeBanner.image_path.includes('photo-1523050335392')
       ? getImageUrl(activeBanner.image_path)
-      : '/hero-panyeppen.jpg';
+      : '/hero-poster.jpg';
 
   const photoOne = gallery[0]?.file_path
     ? getImageUrl(gallery[0].file_path)
@@ -391,7 +391,7 @@ export default function Home() {
             modalVideoEmbedUrl ? 'cursor-pointer' : ''
           }`}
         >
-          {/* Poster always renders first for instant LCP; lightweight GPU aerial drift runs at 0 JS cost */}
+          {/* Aerial poster renders first for instant LCP; lightweight GPU drift as fallback */}
           <img
             src={heroImageUrl}
             alt={activeBanner?.title || 'Lingkungan PP. Miftahul Ulum Panyeppen'}
@@ -399,36 +399,36 @@ export default function Home() {
             loading="eager"
             onError={(e) => {
               const img = e.currentTarget;
-              if (!img.src.endsWith('/hero-panyeppen.jpg')) {
-                img.src = '/hero-panyeppen.jpg';
+              if (!img.src.endsWith('/hero-poster.jpg')) {
+                img.src = '/hero-poster.jpg';
               }
             }}
-            className="hero-aerial-drift absolute inset-0 w-full h-full object-cover object-center"
+            className="hero-aerial-drift absolute inset-0 z-0 w-full h-full object-cover object-center"
           />
 
-          {/* Deferred ambient MP4 background (auto-pauses when scrolled offscreen) */}
-          {ambientVideoSrc && shouldLoadAmbientVideo && (
+          {/* Immediate ambient MP4 background (auto-pauses when scrolled offscreen) */}
+          {ambientVideoSrc && allowAmbientVideo && (
             <video
               ref={heroVideoRef}
               src={ambientVideoSrc}
-              poster={heroImageUrl}
+              poster="/hero-poster.jpg"
               autoPlay
               muted
               loop
               playsInline
-              preload="metadata"
+              preload="auto"
               aria-hidden="true"
-              className="absolute inset-0 w-full h-full object-cover object-center"
+              className="absolute inset-0 z-[1] w-full h-full object-cover object-center"
             />
           )}
 
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-b from-[#041F17]/42 via-[#073A2C]/18 to-[#041F17]/52"
+            className="absolute inset-0 z-[2] bg-gradient-to-b from-[#041F17]/42 via-[#073A2C]/18 to-[#041F17]/52"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(4,31,23,0.36)_0%,rgba(4,31,23,0.10)_55%,transparent_82%)]"
+            className="absolute inset-0 z-[2] bg-[radial-gradient(ellipse_at_center,rgba(4,31,23,0.36)_0%,rgba(4,31,23,0.10)_55%,transparent_82%)]"
           />
 
           {/* Centered Editorial Content */}
