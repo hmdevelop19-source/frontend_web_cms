@@ -13,7 +13,6 @@ import {
   ExternalLink,
   Globe,
   GraduationCap,
-  Image as ImageIcon,
   Loader2,
   Mail,
   MapPin,
