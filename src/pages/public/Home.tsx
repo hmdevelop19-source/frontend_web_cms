@@ -240,20 +240,21 @@ export default function Home() {
   const videoId = rawVideoId && rawVideoId !== 'dQw4w9WgXcQ' ? rawVideoId : null;
   const videoUrl = rawVideoId === 'dQw4w9WgXcQ' ? '' : rawVideoUrl;
   const isDirectVideoFile = Boolean(videoUrl && /\.(mp4|webm|ogg)(\?|$)/i.test(videoUrl));
+  const ambientVideoSrc = isDirectVideoFile ? videoUrl : '/hero-ambient.mp4';
   const modalVideoEmbedUrl = videoId
     ? `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`
     : videoUrl;
 
   // Defer ambient MP4 video hydration after initial paint & respect data-saver/viewport visibility
   useEffect(() => {
-    if (!isDirectVideoFile || typeof window === 'undefined') return;
+    if (!ambientVideoSrc || typeof window === 'undefined') return;
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (conn?.saveData || reduced) return;
 
     const timer = window.setTimeout(() => setShouldLoadAmbientVideo(true), 600);
     return () => window.clearTimeout(timer);
-  }, [isDirectVideoFile]);
+  }, [ambientVideoSrc]);
 
   useEffect(() => {
     const el = heroRef.current;
@@ -410,17 +411,17 @@ export default function Home() {
             className="hero-aerial-drift absolute inset-0 w-full h-full object-cover object-center"
           />
 
-          {/* Optional deferred ambient MP4 background (auto-pauses when scrolled offscreen) */}
-          {isDirectVideoFile && shouldLoadAmbientVideo && (
+          {/* Deferred ambient MP4 background (auto-pauses when scrolled offscreen) */}
+          {ambientVideoSrc && shouldLoadAmbientVideo && (
             <video
               ref={heroVideoRef}
-              src={videoUrl}
+              src={ambientVideoSrc}
               poster={heroImageUrl}
               autoPlay
               muted
               loop
               playsInline
-              preload="none"
+              preload="metadata"
               aria-hidden="true"
               className="absolute inset-0 w-full h-full object-cover object-center"
             />
