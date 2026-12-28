@@ -11,23 +11,32 @@ interface BreadcrumbsProps {
   className?: string;
 }
 
-export default function Breadcrumbs({ items, className = "" }: BreadcrumbsProps) {
+export default function Breadcrumbs({ items, className = '' }: BreadcrumbsProps) {
   return (
-    <nav className={`flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-8 overflow-x-auto no-scrollbar whitespace-nowrap ${className}`}>
-      <Link to="/" className="hover:text-primary transition-colors flex items-center gap-1.5 group">
-        <Home className="w-3 h-3 text-secondary group-hover:scale-110 transition-transform" />
-        Beranda
+    <nav
+      aria-label="Breadcrumb"
+      className={`flex items-center gap-1.5 font-label text-[12px] font-medium text-on-surface-muted mb-lg overflow-x-auto scrollbar-hide whitespace-nowrap ${className}`}
+    >
+      <Link
+        to="/"
+        className="hover:text-primary transition-colors duration-150 inline-flex items-center gap-1.5 shrink-0"
+      >
+        <Home className="w-3.5 h-3.5 text-primary" strokeWidth={1.5} aria-hidden="true" />
+        <span>Beranda</span>
       </Link>
-      
+
       {items.map((item, index) => (
-        <div key={index} className="flex items-center gap-2">
-          <ChevronRight className="w-3 h-3 text-gray-300" />
+        <div key={index} className="flex items-center gap-1.5 min-w-0">
+          <ChevronRight className="w-3.5 h-3.5 text-outline shrink-0" strokeWidth={1.5} aria-hidden="true" />
           {item.path ? (
-            <Link to={item.path} className="hover:text-primary transition-colors">
+            <Link
+              to={item.path}
+              className="hover:text-primary transition-colors duration-150 shrink-0"
+            >
               {item.label}
             </Link>
           ) : (
-            <span className="text-primary italic">{item.label}</span>
+            <span className="text-on-surface truncate max-w-[200px] sm:max-w-[360px]">{item.label}</span>
           )}
         </div>
       ))}

@@ -1,56 +1,60 @@
-import { useState, useEffect } from 'react';
-import { Image as ImageIcon, X, ChevronLeft, ChevronRight } from 'lucide-react';
-import Breadcrumbs from '../../components/Breadcrumbs';
+import { useCallback, useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Image as ImageIcon, X } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
 import { useSettingsStore } from '../../store/settingsStore';
 import Skeleton from '../../components/ui/Skeleton';
-import { useQuery } from '@tanstack/react-query';
+import EditorialPageHeader from '../../components/ui/EditorialPageHeader';
+import { BentoReveal, BentoSpotlightCard } from '../../components/motion/ScrollEffects';
 import type { Media } from '../../types';
 
 export default function PublicGaleri() {
   const [activeCategory, setActiveCategory] = useState('Semua');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const settings = useSettingsStore(state => state.settings);
-  const siteName = settings?.site_name || 'Portal Pesantren';
+  const settings = useSettingsStore((state) => state.settings);
+  const siteName = settings?.site_name || 'PP. Miftahul Ulum Panyeppen';
 
   const { data: media = [], isLoading, isError, refetch } = useQuery<Media[]>({
     queryKey: ['public-gallery'],
     queryFn: async () => {
       const response = await api.get('/public/gallery');
       return response.data.data || [];
-    }
+    },
   });
 
   useEffect(() => {
-    document.title = `Galeri Visual - ${siteName}`;
+    document.title = `Lensa Pesantren — ${siteName}`;
     window.scrollTo(0, 0);
   }, [siteName]);
 
   const categories = ['Semua', 'Kegiatan', 'Sarana', 'Prestasi', 'Acara', 'Lainnya'];
-  
-  const filteredMedia = activeCategory === 'Semua' 
-    ? media 
-    : media.filter(item => {
-        if (activeCategory === 'Sarana') return item.category === 'Sarana';
-        return item.category === activeCategory;
-      });
-      
-  const handleNext = (e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    if (selectedIndex !== null) {
-      setSelectedIndex((selectedIndex + 1) % filteredMedia.length);
-    }
-  };
 
-  const handlePrev = (e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    if (selectedIndex !== null) {
-      setSelectedIndex((selectedIndex - 1 + filteredMedia.length) % filteredMedia.length);
-    }
-  };
+  const filteredMedia =
+    activeCategory === 'Semua'
+      ? media
+      : media.filter((item) => item.category === activeCategory);
 
-  // Keyboard navigation
+  const handleNext = useCallback(
+    (e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      if (selectedIndex !== null && filteredMedia.length > 0) {
+        setSelectedIndex((selectedIndex + 1) % filteredMedia.length);
+      }
+    },
+    [selectedIndex, filteredMedia.length]
+  );
+
+  const handlePrev = useCallback(
+    (e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      if (selectedIndex !== null && filteredMedia.length > 0) {
+        setSelectedIndex((selectedIndex - 1 + filteredMedia.length) % filteredMedia.length);
+      }
+    },
+    [selectedIndex, filteredMedia.length]
+  );
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (selectedIndex === null) return;
@@ -60,155 +64,153 @@ export default function PublicGaleri() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedIndex]);
+  }, [selectedIndex, handleNext, handlePrev]);
 
   return (
-    <div className="bg-white min-h-screen">
-      {/* Header Section */}
-      <section className="bg-primary pt-28 pb-16 px-4 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>
-        <div className="max-w-7xl mx-auto relative z-10 text-center">
-            <div className="inline-block bg-secondary/20 border border-secondary/30 text-secondary px-6 py-2 rounded-full text-[10px] uppercase font-black tracking-[0.3em] mb-6">
-                Galeri Visual
-            </div>
-            <h1 className="text-3xl md:text-5xl font-black text-white mb-6 tracking-tighter uppercase italic">Lensa Pesantren</h1>
-            <p className="text-white/60 max-w-2xl mx-auto text-sm md:text-lg font-medium leading-relaxed italic">
-                Cermin kegiatan dan kebersamaan santri dalam menimba ilmu dan menebar manfaat.
-            </p>
+    <div className="bg-surface-canvas min-h-screen pb-section">
+      <EditorialPageHeader
+        eyebrow="Galeri Visual"
+        title="Lensa Pesantren"
+        subtitle="Capture The Essence & Vision — Cermin kegiatan dan kebersamaan santri dalam menimba ilmu."
+        breadcrumbs={[{ label: 'Galeri' }]}
+      >
+        <div className="mt-sm flex items-center justify-start sm:justify-center gap-xs overflow-x-auto scrollbar-hide pb-1">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => {
+                setActiveCategory(cat);
+                setSelectedIndex(null);
+              }}
+              className={`px-md py-1.5 rounded-full font-label text-[12px] font-medium whitespace-nowrap transition-colors duration-150 ${
+                activeCategory === cat
+                  ? 'bg-primary text-on-primary'
+                  : 'bg-surface border border-outline-subtle text-on-surface-muted hover:text-on-surface'
+              }`}
+            >
+              {cat === 'Sarana' ? 'Sarana & Prasarana' : cat}
+            </button>
+          ))}
         </div>
-      </section>
+      </EditorialPageHeader>
 
-      {/* Content Section */}
-      <section className="py-20 px-4">
-        <div className="max-w-7xl mx-auto">
-          
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
-            <Breadcrumbs items={[{ label: 'Galeri Visual' }]} />
-            
-            <div className="flex flex-wrap gap-2">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setActiveCategory(cat)}
-                  className={`px-5 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${
-                    activeCategory === cat 
-                      ? 'bg-secondary text-primary shadow-lg shadow-secondary/20 scale-105' 
-                      : 'bg-gray-50 text-gray-400 hover:bg-gray-100 border border-gray-100'
-                  }`}
-                >
-                  {cat === 'Sarana' ? 'Sarana & Prasarana' : cat}
-                </button>
-              ))}
-            </div>
+      <section className="max-w-[1200px] mx-auto px-md sm:px-xl pt-2xl">
+        {isError ? (
+          <div className="rounded-2xl bg-surface border border-outline-subtle p-2xl text-center max-w-lg mx-auto">
+            <h2 className="font-title text-[18px] font-semibold text-on-surface mb-xs">Gagal Memuat Galeri</h2>
+            <p className="font-body text-[14px] text-on-surface-muted mb-lg">
+              Terjadi kendala saat menghimpun dokumentasi visual.
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="rounded-full bg-primary text-on-primary px-xl py-2.5 font-label text-[13px] font-medium hover:bg-primary-hover transition-colors"
+            >
+              Muat Ulang Galeri
+            </button>
           </div>
-
-          {isError ? (
-            <div className="py-24 text-center">
-               <div className="bg-red-50 text-red-500 p-8 rounded-[40px] border border-red-100 max-w-xl mx-auto">
-                  <h3 className="font-black uppercase tracking-tighter text-xl mb-2">Gagal Memuat Galeri</h3>
-                  <p className="text-sm font-medium italic opacity-70 mb-6">Terjadi kendala saat menghimpun kenangan visual. Silakan coba lagi.</p>
-                  <button 
-                    onClick={() => refetch()}
-                    className="bg-red-500 text-white px-8 py-3 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-red-200 active:scale-95"
-                  >
-                     Muat Ulang Galeri
-                  </button>
-               </div>
-            </div>
-          ) : isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-             {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
-                <Skeleton key={i} height="300px" className="rounded-[40px]" />
-             ))}
+        ) : isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <Skeleton key={i} height="260px" className="rounded-xl" />
+            ))}
           </div>
         ) : filteredMedia.length > 0 ? (
-          <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-6 space-y-6 animate-fade-in">
-             {filteredMedia.map((item, index) => (
-                <div 
-                  key={item.id} 
-                  className="break-inside-avoid relative group rounded-[40px] overflow-hidden bg-gray-50 border border-gray-100 shadow-sm hover:shadow-2xl transition-all duration-700 cursor-zoom-in"
-                  onClick={() => setSelectedIndex(index)}
-                >
-                  <img 
-                    src={getImageUrl(item.file_path)} 
-                    alt={item.filename || 'Galeri Pesantren'} 
-                    loading="lazy"
-                    className="w-full h-auto object-cover opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all duration-1000" 
-                  />
-                  
-                  {/* Overlay Info */}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary/95 via-primary/60 to-transparent p-10 opacity-0 group-hover:opacity-100 translate-y-10 group-hover:translate-y-0 transition-all duration-500">
-                    <div className="flex items-center gap-2 mb-3">
-                        <div className="h-px bg-secondary w-8"></div>
-                        <span className="text-[10px] font-black text-secondary uppercase tracking-[0.3em]">{item.category || 'Dokumentasi'}</span>
+          <div className="columns-1 sm:columns-2 lg:columns-3 gap-lg space-y-lg">
+            {filteredMedia.map((item, index) => (
+              <BentoReveal key={item.id} delay={Math.min(index, 8) * 50} className="break-inside-avoid">
+                <BentoSpotlightCard className="rounded-xl bg-surface border border-outline-subtle shadow-[0_12px_40px_-12px_rgba(29,29,31,0.06)]">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIndex(index)}
+                    className="w-full text-left group relative overflow-hidden cursor-zoom-in block"
+                  >
+                    <img
+                      src={getImageUrl(item.file_path)}
+                      alt={item.alt_text || item.filename || 'Galeri Pesantren'}
+                      loading="lazy"
+                      className="w-full h-auto object-cover block transition-transform duration-700 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-x-3 bottom-3 rounded-lg bg-surface/90 backdrop-blur-md border border-outline-subtle px-md py-sm opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                      <span className="block font-label text-[11px] font-medium text-primary">
+                        {item.category || 'Dokumentasi'}
+                      </span>
+                      <span className="block font-title text-[13px] font-semibold text-on-surface truncate">
+                        {item.filename?.split('.')[0] || 'Media Pesantren'}
+                      </span>
                     </div>
-                    <span className="text-white font-black text-xs md:text-sm tracking-tighter uppercase mb-1 block italic leading-tight">{item.filename?.split('.')[0] || 'Tanpa Judul'}</span>
-                    <p className="text-white/60 text-[10px] font-bold uppercase tracking-widest italic">Klik untuk Memperbesar Lihat Detail &rarr;</p>
-                  </div>
-                </div>
-             ))}
+                  </button>
+                </BentoSpotlightCard>
+              </BentoReveal>
+            ))}
           </div>
         ) : (
-          <div className="py-40 text-center space-y-6 group">
-             <div className="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mx-auto border-2 border-dashed border-gray-100 group-hover:border-primary transition-colors">
-                <ImageIcon className="w-10 h-10 text-gray-200 group-hover:text-primary transition-colors" />
-             </div>
-             <div>
-                <h3 className="text-xl font-bold text-gray-400">Album Masih Kosong</h3>
-                <p className="text-sm text-gray-300 font-medium italic mt-1">Kami sedang mengunggah dokumentasi terbaik segera.</p>
-             </div>
+          <div className="rounded-2xl bg-surface border border-outline-subtle p-2xl text-center">
+            <ImageIcon className="w-12 h-12 text-on-surface-muted/30 mx-auto mb-md" strokeWidth={1.25} />
+            <h3 className="font-title text-[17px] font-semibold text-on-surface mb-xs">Album Masih Kosong</h3>
+            <p className="font-body text-[14px] text-on-surface-muted">
+              Dokumentasi visual untuk kategori ini akan segera hadir.
+            </p>
           </div>
         )}
-      </div>
-    </section>
+      </section>
 
-      {/* Lightbox / Modal Improvements */}
-      {selectedIndex !== null && (
-        <div 
-          className="fixed inset-0 z-[100] bg-primary/95 backdrop-blur-xl flex items-center justify-center animate-fade-in select-none"
+      {/* Lightbox Modal */}
+      {selectedIndex !== null && filteredMedia[selectedIndex] && (
+        <div
+          className="fixed inset-0 z-[100] bg-on-surface/85 backdrop-blur-xl flex items-center justify-center p-md sm:p-xl select-none"
           onClick={() => setSelectedIndex(null)}
         >
-           {/* Navigation Buttons Overlay */}
-           <div className="absolute inset-0 flex items-center justify-between px-4 md:px-12 pointer-events-none">
-              <button 
-                onClick={handlePrev} 
-                className="w-12 h-12 md:w-16 md:h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white hover:bg-secondary hover:text-primary transition-all pointer-events-auto shadow-2xl backdrop-blur-md active:scale-90"
-              >
-                 <ChevronLeft className="w-6 h-6 md:w-8 md:h-8" />
-              </button>
-              <button 
-                onClick={handleNext} 
-                className="w-12 h-12 md:w-16 md:h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white hover:bg-secondary hover:text-primary transition-all pointer-events-auto shadow-2xl backdrop-blur-md active:scale-90"
-              >
-                 <ChevronRight className="w-6 h-6 md:w-8 md:h-8" />
-              </button>
-           </div>
+          <button
+            type="button"
+            onClick={handlePrev}
+            aria-label="Foto sebelumnya"
+            className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-surface/90 text-on-surface flex items-center justify-center hover:bg-surface transition-colors absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 z-20"
+          >
+            <ChevronLeft className="w-5 h-5" strokeWidth={1.5} />
+          </button>
 
-           <button 
-             className="absolute top-8 right-8 text-white/50 hover:text-white transition-all z-20"
-             onClick={() => setSelectedIndex(null)}
-           >
-              <X className="w-8 h-8 md:w-10 md:h-10" />
-           </button>
+          <button
+            type="button"
+            onClick={handleNext}
+            aria-label="Foto berikutnya"
+            className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-surface/90 text-on-surface flex items-center justify-center hover:bg-surface transition-colors absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 z-20"
+          >
+            <ChevronRight className="w-5 h-5" strokeWidth={1.5} />
+          </button>
 
-           <div className="max-w-5xl max-h-[90vh] relative p-4" onClick={(e) => e.stopPropagation()}>
-              <div className="relative group/img rounded-3xl overflow-hidden shadow-[0_0_100px_rgba(0,0,0,0.5)] border border-white/10 flex items-center justify-center bg-black/20">
-                 <img 
-                   src={getImageUrl(filteredMedia[selectedIndex].file_path)} 
-                   alt="Fullscreen" 
-                   className="max-w-full max-h-[85vh] object-contain transition-transform duration-500" 
-                 />
-                 
-                 {/* Bottom Detail Info */}
-                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-6 md:p-10 text-white">
-                    <span className="text-secondary font-black text-[10px] uppercase tracking-[0.3em] mb-2 block">{filteredMedia[selectedIndex].category || 'Dokumentasi'}</span>
-                    <h3 className="text-lg md:text-xl font-black uppercase italic tracking-tighter">{filteredMedia[selectedIndex].filename?.split('.')[0] || 'Media'}</h3>
-                    <div className="flex items-center gap-4 mt-4">
-                       <span className="text-white/40 text-[10px] font-bold uppercase tracking-widest">{selectedIndex + 1} / {filteredMedia.length} Karya Visual</span>
-                    </div>
-                 </div>
+          <button
+            type="button"
+            onClick={() => setSelectedIndex(null)}
+            aria-label="Tutup galeri"
+            className="w-10 h-10 rounded-full bg-surface/90 text-on-surface flex items-center justify-center hover:bg-surface transition-colors absolute top-5 right-5 z-20"
+          >
+            <X className="w-5 h-5" strokeWidth={1.5} />
+          </button>
+
+          <div className="max-w-4xl max-h-[88vh] relative" onClick={(e) => e.stopPropagation()}>
+            <div className="rounded-2xl overflow-hidden bg-surface border border-outline-subtle shadow-2xl">
+              <img
+                src={getImageUrl(filteredMedia[selectedIndex].file_path)}
+                alt={filteredMedia[selectedIndex].filename || 'Galeri'}
+                className="max-w-full max-h-[76vh] object-contain mx-auto block bg-black"
+              />
+              <div className="px-lg py-md bg-surface flex items-center justify-between gap-md">
+                <div className="min-w-0">
+                  <span className="font-label text-[11px] font-medium text-primary block">
+                    {filteredMedia[selectedIndex].category || 'Dokumentasi'}
+                  </span>
+                  <h3 className="font-title text-[15px] font-semibold text-on-surface truncate">
+                    {filteredMedia[selectedIndex].filename?.split('.')[0] || 'Media'}
+                  </h3>
+                </div>
+                <span className="font-label text-[12px] text-on-surface-muted tabular-nums shrink-0">
+                  {selectedIndex + 1} / {filteredMedia.length}
+                </span>
               </div>
-           </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

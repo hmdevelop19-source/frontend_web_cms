@@ -4,13 +4,111 @@ import { useSettingsStore } from '../store/settingsStore';
 import { getImageUrl } from '../lib/utils';
 import { useSeoMeta } from '../hooks/useSeoMeta';
 import {
-  Camera, Globe, Play, Send, Mail, Phone, MapPin,
-  ArrowRight, Heart, Menu as MenuIcon, Search, X as CloseIcon, Calendar, Megaphone, Newspaper, AlertCircle, ChevronDown
+  Globe, Send, Mail, Phone, MapPin,
+  ArrowRight, Menu as MenuIcon, Search, X as CloseIcon, Calendar, Megaphone, Newspaper, AlertCircle, ChevronDown
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../lib/api';
 import type { Menu } from '../types';
 import ErrorBoundary from '../components/ErrorBoundary';
+
+const DEFAULT_PUBLIC_MENUS: Menu[] = [
+  {
+    id: -1,
+    label: 'Tentang Kami',
+    url: '/profil',
+    order: 1,
+    is_active: true,
+    children: [
+      { id: -11, label: 'Profil Lembaga', url: '/profil', order: 1, is_active: true },
+      { id: -12, label: 'Silsilah Pengasuh', url: '/silsilah-pengasuh', order: 2, is_active: true },
+      { id: -13, label: 'Fasilitas Pesantren', url: '/fasilitas', order: 3, is_active: true },
+    ],
+  },
+  {
+    id: -2,
+    label: 'Publikasi',
+    url: '/publikasi',
+    order: 2,
+    is_active: true,
+    children: [
+      { id: -21, label: 'Warta & Berita', url: '/berita', order: 1, is_active: true },
+      { id: -22, label: 'Pengumuman', url: '/pengumuman', order: 2, is_active: true },
+      { id: -23, label: 'Kalender Agenda', url: '/agenda', order: 3, is_active: true },
+    ],
+  },
+  { id: -3, label: 'Galeri', url: '/galeri', order: 3, is_active: true },
+  { id: -4, label: 'Kontak', url: '/kontak', order: 4, is_active: true },
+];
+
+const SEEDED_PLACEHOLDER_NAMES = ['CMS Pesantren Modern', 'Pesantren Modern Digital', 'Portal Pesantren'];
+const SEEDED_PLACEHOLDER_TAGLINES = ['Membangun Generasi Madani', 'Mencetak Generasi Qurani di Era Digital'];
+const SEEDED_PLACEHOLDER_EMAILS = ['info@pesantren.ac.id', 'info@lembaga.ac.id'];
+const SEEDED_PLACEHOLDER_PHONES = ['+62 812 3456 789', '0812-3456-7890', '081234567890'];
+const SEEDED_PLACEHOLDER_ADDRESSES = ['Jl. Pendidikan No. 123, Pamekasan, Jawa Timur', 'Jl. PP. Miftahul Ulum Bettet Pamekasan, Jawa Timur'];
+
+function PanyeppenEmblem({ size = 36 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 36 36"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path
+        d="M18 3L5.5 7.5V16.8C5.5 24.6 10.8 31.4 18 33.5C25.2 31.4 30.5 24.6 30.5 16.8V7.5L18 3Z"
+        fill="#0B4F3C"
+      />
+      <path
+        d="M18 6.2L8.2 9.7V16.8C8.2 23.1 12.4 28.6 18 30.4C23.6 28.6 27.8 23.1 27.8 16.8V9.7L18 6.2Z"
+        stroke="#C5A047"
+        strokeWidth="1"
+      />
+      <path
+        d="M18 11.2C16.2 13 14.2 14.2 13 14.6V22.4C14.8 21.8 16.6 22.3 18 23.4C19.4 22.3 21.2 21.8 23 22.4V14.6C21.8 14.2 19.8 13 18 11.2Z"
+        stroke="#FFFFFF"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+      <line x1="18" y1="12.5" x2="18" y2="23.2" stroke="#C5A047" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+function InstagramIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
+
+function YoutubeIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+      <path d="m10 15 5-3-5-3v6z" />
+    </svg>
+  );
+}
+
+interface SearchItem {
+  id: number;
+  title: string;
+  slug: string;
+  content?: string;
+}
+
+interface SearchResults {
+  posts: SearchItem[];
+  agendas: SearchItem[];
+  announcements: SearchItem[];
+}
 
 export default function PublicLayout() {
   const location = useLocation();
@@ -18,33 +116,58 @@ export default function PublicLayout() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<any>(null);
+  const [searchResults, setSearchResults] = useState<SearchResults | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const { settings, fetchSettings } = useSettingsStore();
   const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
 
-  const { data: menus = [] } = useQuery<Menu[]>({
+  const { data: fetchedMenus = [] } = useQuery<Menu[]>({
     queryKey: ['public-menus'],
     queryFn: async () => {
       const response = await api.get('/public/menus');
       return response.data;
-    }
+    },
   });
 
-  // Default SEO for the whole site
+  const menus = fetchedMenus.length > 0 ? fetchedMenus : DEFAULT_PUBLIC_MENUS;
+
+  const brandName =
+    settings?.site_name && !SEEDED_PLACEHOLDER_NAMES.includes(settings.site_name)
+      ? settings.site_name
+      : 'PP. Miftahul Ulum Panyeppen';
+  const brandTagline =
+    settings?.site_tagline && !SEEDED_PLACEHOLDER_TAGLINES.includes(settings.site_tagline)
+      ? settings.site_tagline
+      : "Otak Amerika Berhati Ka'bah";
+  const brandDescription =
+    settings?.site_description ||
+    'Pusat keunggulan pendidikan Islam yang mengintegrasikan nilai-nilai kepesantrenan dengan kemajuan teknologi modern untuk masa depan yang lebih baik.';
+  const contactAddress =
+    settings?.site_address && !SEEDED_PLACEHOLDER_ADDRESSES.includes(settings.site_address)
+      ? settings.site_address
+      : 'Jl. Raya Palengaan KM. 11';
+  const contactEmail =
+    settings?.contact_email && !SEEDED_PLACEHOLDER_EMAILS.includes(settings.contact_email)
+      ? settings.contact_email
+      : 'mediapanyeppen@gmail.com';
+  const contactPhone =
+    settings?.contact_phone && !SEEDED_PLACEHOLDER_PHONES.includes(settings.contact_phone)
+      ? settings.contact_phone
+      : '+6281232060353';
+
   useSeoMeta({
-    title: settings?.site_name,
-    description: settings?.site_description,
+    title: brandName,
+    description: brandDescription,
     image: settings?.site_logo,
-    keywords: 'pesantren, pendidikan islam, portal santri',
-    siteName: settings?.site_name,
+    keywords: 'pesantren, panyeppen, miftahul ulum, pendidikan islam, portal santri',
+    siteName: brandName,
   });
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      setIsScrolled(window.scrollY > 12);
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
@@ -52,6 +175,11 @@ export default function PublicLayout() {
   useEffect(() => {
     fetchSettings();
   }, [fetchSettings]);
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+    setActiveDropdown(null);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!searchQuery.trim()) {
@@ -62,7 +190,9 @@ export default function PublicLayout() {
     const delayDebounceFn = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/public/search?q=${searchQuery}`);
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/public/search?q=${encodeURIComponent(searchQuery)}`
+        );
         const data = await response.json();
         setSearchResults(data);
       } catch (error) {
@@ -70,565 +200,597 @@ export default function PublicLayout() {
       } finally {
         setIsSearching(false);
       }
-    }, 500);
+    }, 400);
 
     return () => clearTimeout(delayDebounceFn);
   }, [searchQuery]);
 
   useEffect(() => {
-    if (isSearchOpen) {
+    if (isSearchOpen || isMobileMenuOpen) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'unset';
-      setSearchQuery('');
+      if (!isSearchOpen) setSearchQuery('');
     }
-  }, [isSearchOpen]);
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [isSearchOpen, isMobileMenuOpen]);
 
   useEffect(() => {
-    if (settings) {
-      if (settings.site_name && location.pathname === '/') {
-        document.title = settings.site_name;
-      }
-      
-      // Dynamic Favicon Update
-      if (settings.site_favicon) {
-        let link = document.querySelector("link[rel*='icon']") as HTMLLinkElement;
-        if (!link) {
-          link = document.createElement('link');
-          link.rel = 'icon';
-          document.getElementsByTagName('head')[0].appendChild(link);
-        }
-        link.href = getImageUrl(settings.site_favicon);
-      }
-
-      if (settings.primary_color) {
-        document.documentElement.style.setProperty('--color-primary', settings.primary_color);
-        document.documentElement.style.setProperty('--color-primary-dark', settings.primary_color);
-        // Add a bit of transparency for the light version
-        document.documentElement.style.setProperty('--color-primary-light', `${settings.primary_color}dd`);
-      }
-      if (settings.secondary_color) {
-        document.documentElement.style.setProperty('--color-secondary', settings.secondary_color);
-        document.documentElement.style.setProperty('--color-accent', settings.secondary_color);
-      }
+    if (location.pathname === '/') {
+      document.title = `${brandName} — Beranda`;
     }
-  }, [settings, location.pathname]);
+    if (settings?.site_favicon) {
+      let link = document.querySelector("link[rel*='icon']") as HTMLLinkElement;
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'icon';
+        document.getElementsByTagName('head')[0].appendChild(link);
+      }
+      link.href = getImageUrl(settings.site_favicon);
+    }
+  }, [brandName, settings?.site_favicon, location.pathname]);
 
-  // Keyboard shortcuts for search
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Toggle search with Ctrl+K or Cmd+K
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
-        setIsSearchOpen(prev => !prev);
+        setIsSearchOpen((prev) => !prev);
       }
-      // Close search with ESC
-      if (e.key === 'Escape' && isSearchOpen) {
+      if (e.key === 'Escape') {
         setIsSearchOpen(false);
+        setIsMobileMenuOpen(false);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSearchOpen]);
+  }, []);
 
-  const isHomepage = location.pathname === '/';
-  const isTransparent = isHomepage && !isScrolled;
-  const getMenuClass = (path: string, hasChildren: boolean = false) => {
-    let active = false;
+  const isRouteActive = (path: string, hasChildren = false) => {
     if (path === '/') {
-      active = !hasChildren && location.pathname === '/';
-    } else if (path !== '#' && path !== '') {
-      active = location.pathname.startsWith(path);
+      return !hasChildren && location.pathname === '/';
     }
-    
-    if (active) {
-      return isTransparent ? "border-b-2 border-secondary text-secondary" : "border-b-2 border-primary text-primary font-black";
-    } else {
-      return isTransparent ? "text-white hover:text-secondary opacity-90 font-bold" : "text-gray-500 hover:text-primary opacity-90 font-bold";
+    if (path !== '#' && path !== '') {
+      return location.pathname.startsWith(path);
     }
+    return false;
   };
 
-  return (
-    <div className="flex flex-col min-h-screen font-sans">
-      <header className={`w-full fixed top-0 z-50 transition-all duration-500 ease-in-out ${isTransparent ? 'bg-transparent py-2' : 'bg-white/90 backdrop-blur-xl shadow-lg shadow-gray-200/20 py-3 border-b border-gray-100/50'}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center">
+  const ctaLabel = settings?.header_button_label && settings.header_button_label !== 'Portal Admin'
+    ? settings.header_button_label
+    : 'Daftar';
+  const ctaUrl = settings?.header_button_url || '/kontak';
 
-            <Link to="/" className="flex items-center group">
-              {settings?.header_logo_style === 'landscape' && settings?.site_logo_landscape ? (
-                <div className={`transition-all duration-500 ${isTransparent ? 'h-10 sm:h-14' : 'h-8 sm:h-12'}`}>
-                  <img 
-                    src={getImageUrl(settings.site_logo_landscape)} 
-                    alt={settings?.site_name || "Logo"} 
-                    className="h-full w-auto object-contain transition-transform group-hover:scale-105" 
+  return (
+    <div className="flex flex-col min-h-screen font-body bg-surface-canvas text-on-surface">
+      {/* 1. Sticky Frosted Navigation Bar (Apple HIG Editorial) */}
+      <header
+        className={`sticky top-0 z-50 transition-all duration-300 ${
+          isScrolled
+            ? 'bg-surface/82 backdrop-blur-xl border-b border-outline-subtle shadow-[0_4px_24px_-8px_rgba(29,29,31,0.06)]'
+            : 'bg-surface/75 backdrop-blur-xl border-b border-outline-subtle'
+        }`}
+      >
+        <div className="max-w-[1200px] mx-auto px-md sm:px-xl h-16 flex items-center justify-between gap-md lg:gap-lg">
+          {/* Brand Identity */}
+          <Link
+            to="/"
+            className="flex items-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 rounded-sm group min-w-0"
+          >
+            {settings?.header_logo_style === 'landscape' && settings?.site_logo_landscape ? (
+              <img
+                src={getImageUrl(settings.site_logo_landscape)}
+                alt={brandName}
+                className="h-9 sm:h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+              />
+            ) : (
+              <>
+                {settings?.site_logo ? (
+                  <img
+                    src={getImageUrl(settings.site_logo)}
+                    alt={brandName}
+                    className="w-9 h-9 object-contain shrink-0 rounded-sm"
                   />
+                ) : (
+                  <PanyeppenEmblem size={36} />
+                )}
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-[15px] sm:text-[17px] font-semibold tracking-[-0.01em] text-on-surface leading-tight truncate">
+                    {brandName}
+                  </span>
+                  <span className="font-label text-[11px] sm:text-[12px] font-medium text-on-surface-muted leading-tight truncate">
+                    {brandTagline}
+                  </span>
                 </div>
-              ) : (
-                <div className="flex items-center gap-3 sm:gap-4">
-                  <div className={`transition-all duration-500 flex items-center justify-center rounded-2xl ${isTransparent ? 'w-10 h-10 sm:w-12 sm:h-12 bg-secondary/10' : 'w-9 h-9 sm:w-10 sm:h-10 bg-primary/5'} p-1.5 group-hover:scale-110 group-hover:rotate-3 shadow-2xl shadow-black/5 ring-1 ring-white/20 whitespace-nowrap`}>
-                    <img src={settings?.site_logo ? getImageUrl(settings.site_logo) : "/logo-kemenag.png"} alt="Logo" className="w-full h-full object-contain filter drop-shadow-md" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className={`font-black text-lg sm:text-xl leading-none tracking-tighter uppercase italic transition-colors duration-300 ${isTransparent ? 'text-white' : 'text-primary'}`}>{settings?.site_name || 'Al-Hikmah Portal'}</span>
-                    {!isScrolled && <span className={`text-[8px] sm:text-[9px] mt-1 font-black uppercase tracking-[0.2em] transition-all duration-300 ${isTransparent ? 'text-secondary/80' : 'text-secondary'}`}>{settings?.site_tagline || 'Pusat Pendidikan Generasi Rabbani'}</span>}
-                  </div>
-                </div>
+              </>
+            )}
+          </Link>
+
+          {/* Center Single-Line Desktop Navigation */}
+          <nav aria-label="Navigasi Utama" className="hidden lg:flex items-center gap-xl">
+            <Link
+              to="/"
+              className={`relative py-sm font-label text-[13px] font-medium transition-colors duration-150 flex flex-col items-center ${
+                isRouteActive('/') ? 'text-on-surface' : 'text-on-surface-muted hover:text-on-surface'
+              }`}
+            >
+              <span>Beranda</span>
+              {isRouteActive('/') && (
+                <span className="absolute bottom-0 w-1 h-1 rounded-full bg-primary" aria-hidden="true" />
               )}
             </Link>
 
-            {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center space-x-1">
-              <Link to="/" className={`px-4 py-2 text-[11px] font-black uppercase tracking-[0.1em] transition-all ${getMenuClass('/')}`}>Beranda</Link>
-              
-              {menus.map((item) => (
-                <div 
-                  key={item.id} 
-                  className="relative group/nav"
-                  onMouseEnter={() => item.children && item.children.length > 0 && setActiveDropdown(item.id)}
+            {menus.map((item) => {
+              const hasChildren = Boolean(item.children && item.children.length > 0);
+              const active = isRouteActive(item.url, hasChildren);
+
+              return (
+                <div
+                  key={item.id}
+                  className="relative"
+                  onMouseEnter={() => hasChildren && setActiveDropdown(item.id)}
                   onMouseLeave={() => setActiveDropdown(null)}
                 >
-                  <Link 
-                    to={item.url} 
-                    className={`px-4 py-2 text-[11px] font-black uppercase tracking-[0.1em] transition-all flex items-center gap-1 ${getMenuClass(item.url, !!(item.children && item.children.length > 0))}`}
+                  <Link
+                    to={item.url}
+                    className={`relative inline-flex items-center gap-1 py-sm font-label text-[13px] font-medium transition-colors duration-150 ${
+                      active ? 'text-on-surface' : 'text-on-surface-muted hover:text-on-surface'
+                    }`}
                   >
-                    {item.label}
-                    {item.children && item.children.length > 0 && <ChevronDown className={`w-3 h-3 transition-transform duration-300 ${activeDropdown === item.id ? 'rotate-180' : ''}`} />}
+                    <span>{item.label}</span>
+                    {hasChildren && (
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          activeDropdown === item.id ? 'rotate-180' : ''
+                        }`}
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                    )}
+                    {active && (
+                      <span
+                        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary"
+                        aria-hidden="true"
+                      />
+                    )}
                   </Link>
 
-                  {item.children && item.children.length > 0 && (
-                    <div className={`absolute top-full left-1/2 -translate-x-1/2 pt-4 transition-all duration-300 transform origin-top ${activeDropdown === item.id ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 -translate-y-2 pointer-events-none'}`}>
-                      <div className="bg-white/95 backdrop-blur-xl rounded-[1.5rem] shadow-[0_20px_60px_rgba(0,0,0,0.12)] border border-gray-100 p-2 min-w-[240px] overflow-hidden relative">
-                        {/* Decorative Top Arrow */}
-                        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1 w-3 h-3 bg-white border-t border-l border-gray-50 rotate-45"></div>
-                        
-                        <div className="flex flex-col relative z-10">
-                          {item.children.map(child => (
-                            <Link 
-                              key={child.id} 
-                              to={child.url}
-                              className="flex items-center justify-between px-5 py-3.5 rounded-xl hover:bg-primary/5 group/item transition-all"
-                            >
-                              <div className="flex items-center gap-3">
-                                 <div className="w-1.5 h-1.5 rounded-full bg-secondary scale-0 group-hover/item:scale-100 transition-transform"></div>
-                                 <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest group-hover/item:text-primary transition-colors whitespace-nowrap italic">
-                                   {child.label}
-                                 </span>
-                              </div>
-                              <ArrowRight className="w-3.5 h-3.5 text-primary opacity-0 -translate-x-2 group-hover/item:opacity-100 group-hover/item:translate-x-0 transition-all" />
-                            </Link>
-                          ))}
-                        </div>
-
-                        {/* Dropdown Footer Hint */}
-                        <div className="mt-1 pt-3 border-t border-gray-50 px-5 pb-2">
-                           <div className="flex items-center justify-between">
-                              <span className="text-[7px] font-black text-gray-300 uppercase tracking-[0.2em]">Pusat Informasi</span>
-                              <div className="flex gap-1">
-                                 <div className="w-1 h-1 rounded-full bg-secondary/30"></div>
-                                 <div className="w-1 h-1 rounded-full bg-secondary/60"></div>
-                                 <div className="w-1 h-1 rounded-full bg-secondary animate-pulse"></div>
-                              </div>
-                           </div>
-                        </div>
+                  {hasChildren && (
+                    <div
+                      className={`absolute top-full left-1/2 -translate-x-1/2 pt-2 transition-all duration-200 origin-top ${
+                        activeDropdown === item.id
+                          ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
+                          : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
+                      }`}
+                    >
+                      <div className="bg-surface/95 backdrop-blur-xl rounded-xl shadow-[0_20px_48px_-12px_rgba(29,29,31,0.12)] border border-outline-subtle p-1.5 min-w-[220px]">
+                        {item.children!.map((child) => (
+                          <Link
+                            key={child.id}
+                            to={child.url}
+                            className="flex items-center justify-between px-3.5 py-2.5 rounded-lg text-[13px] font-medium text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle transition-colors duration-150 group/item"
+                          >
+                            <span>{child.label}</span>
+                            <ArrowRight
+                              className="w-3.5 h-3.5 text-primary opacity-0 -translate-x-1 group-hover/item:opacity-100 group-hover/item:translate-x-0 transition-all duration-150"
+                              strokeWidth={1.5}
+                            />
+                          </Link>
+                        ))}
                       </div>
                     </div>
                   )}
                 </div>
-              ))}
+              );
+            })}
+          </nav>
 
-              <div className="w-px h-5 bg-gray-300/50 mx-4"></div>
+          {/* Right Actions */}
+          <div className="flex items-center gap-xs sm:gap-sm shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              aria-label="Cari informasi"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 transition-colors duration-150 active:scale-95"
+            >
+              <Search className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+            </button>
 
-              <button
-                onClick={() => setIsSearchOpen(true)}
-                className={`p-3 rounded-xl transition-all hover:scale-110 active:scale-95 ${isTransparent ? 'text-white bg-white/10 hover:bg-white/20' : 'text-gray-400 bg-gray-50 hover:bg-gray-100 hover:text-primary'}`}
+            {ctaUrl.startsWith('http') ? (
+              <a
+                href={ctaUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="hidden sm:inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-lg py-2 font-label text-[13px] font-medium hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-colors duration-150 active:scale-95"
               >
-                <Search className="w-4.5 h-4.5" />
-              </button>
+                {ctaLabel}
+              </a>
+            ) : (
+              <Link
+                to={ctaUrl}
+                className="hidden sm:inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-lg py-2 font-label text-[13px] font-medium hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-colors duration-150 active:scale-95"
+              >
+                {ctaLabel}
+              </Link>
+            )}
 
-              {settings?.header_button_url?.startsWith('http') ? (
-                <a 
-                  href={settings.header_button_url} 
-                  target="_blank" 
-                  rel="noreferrer"
-                  className="text-[11px] font-black text-primary-dark bg-secondary hover:bg-yellow-400 px-5 py-3 rounded-xl transition-all uppercase tracking-widest shadow-lg shadow-secondary/20 active:scale-95 ml-2"
-                >
-                  {settings?.header_button_label || 'Portal Admin'}
-                </a>
+            {/* Mobile Hamburger Trigger */}
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              aria-label={isMobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 transition-colors duration-150 active:scale-95"
+            >
+              {isMobileMenuOpen ? (
+                <CloseIcon className="w-4.5 h-4.5" strokeWidth={1.5} />
               ) : (
-                <Link 
-                  to={settings?.header_button_url || "/login"} 
-                  className="text-[11px] font-black text-primary-dark bg-secondary hover:bg-yellow-400 px-5 py-3 rounded-xl transition-all uppercase tracking-widest shadow-lg shadow-secondary/20 active:scale-95 ml-2"
-                >
-                  {settings?.header_button_label || 'Portal Admin'}
-                </Link>
+                <MenuIcon className="w-4.5 h-4.5" strokeWidth={1.5} />
               )}
-            </nav>
-
-            {/* Mobile Navigation Trigger */}
-            <div className="lg:hidden flex items-center gap-2">
-              <button
-                onClick={() => setIsSearchOpen(true)}
-                className={`p-2.5 rounded-xl transition-all ${isTransparent ? 'text-white bg-white/10 hover:bg-white/20' : 'text-gray-600 bg-gray-100 hover:bg-gray-200'}`}
-              >
-                <Search className="w-5 h-5" />
-              </button>
-              <button
-                className={`p-2.5 rounded-xl ${isTransparent ? 'text-white bg-white/10' : 'text-primary bg-primary/5'}`}
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              >
-                {isMobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
-              </button>
-            </div>
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Drawer Menu */}
-      <div className={`fixed inset-0 z-[60] lg:hidden transition-opacity duration-300 ${isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
-        <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)}></div>
-        <div className={`absolute top-0 right-0 w-4/5 max-w-sm h-full bg-white shadow-2xl transition-transform duration-300 ease-out flex flex-col ${isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-          <div className="p-6 flex items-center justify-between border-b border-gray-100">
-            <span className="font-black text-gray-900 text-xl tracking-tighter uppercase">Menu Navigasi</span>
-            <button onClick={() => setIsMobileMenuOpen(false)} className="bg-gray-100 p-2 rounded-xl text-gray-500 hover:bg-gray-200">
-              <ArrowRight className="w-5 h-5" />
+      {/* Mobile Drawer Menu (Touch-friendly Apple Sheet) */}
+      <div
+        className={`fixed inset-0 z-[60] lg:hidden transition-opacity duration-300 ${
+          isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      >
+        <div
+          className="absolute inset-0 bg-on-surface/25 backdrop-blur-sm"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+        <div
+          className={`absolute top-0 right-0 w-[86%] max-w-sm h-full bg-surface-canvas border-l border-outline-subtle shadow-2xl transition-transform duration-300 ease-out flex flex-col ${
+            isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
+        >
+          <div className="px-lg h-16 flex items-center justify-between border-b border-outline-subtle bg-surface">
+            <div className="flex items-center gap-sm">
+              <PanyeppenEmblem size={28} />
+              <span className="font-title text-[15px] font-semibold text-on-surface">Navigasi</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(false)}
+              aria-label="Tutup menu"
+              className="w-9 h-9 rounded-full bg-surface-subtle flex items-center justify-center text-on-surface-muted hover:text-on-surface"
+            >
+              <CloseIcon className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
-          <div className="p-6 flex flex-col gap-3 flex-grow overflow-y-auto">
-            <Link to="/" onClick={() => setIsMobileMenuOpen(false)} className={`px-5 py-4 rounded-2xl text-xs font-black uppercase tracking-widest transition-all ${location.pathname === '/' ? 'bg-primary text-white shadow-xl shadow-primary/20' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'}`}>Beranda</Link>
-            
-            {menus.map((item) => (
-              <div key={item.id} className="space-y-3">
-                <div className="flex items-center gap-2">
-                   <Link 
-                     to={item.url} 
-                     onClick={() => !item.children?.length && setIsMobileMenuOpen(false)} 
-                     className={`flex-1 px-5 py-4 rounded-2xl text-xs font-black uppercase tracking-widest transition-all ${location.pathname === item.url ? 'bg-primary text-white shadow-xl shadow-primary/20' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'}`}
-                   >
-                     {item.label}
-                   </Link>
-                   {item.children && item.children.length > 0 && (
-                      <button 
-                        onClick={() => setActiveDropdown(activeDropdown === item.id ? null : item.id)}
-                        className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all ${activeDropdown === item.id ? 'bg-secondary text-primary' : 'bg-gray-100 text-gray-400'}`}
+
+          <div className="p-md flex flex-col gap-xs flex-grow overflow-y-auto">
+            <Link
+              to="/"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`px-md py-3 rounded-xl font-label text-[14px] font-medium transition-colors ${
+                location.pathname === '/'
+                  ? 'bg-primary-tint text-primary border border-primary-border'
+                  : 'text-on-surface hover:bg-surface-subtle'
+              }`}
+            >
+              Beranda
+            </Link>
+
+            {menus.map((item) => {
+              const hasChildren = Boolean(item.children && item.children.length > 0);
+              const isOpen = activeDropdown === item.id;
+              return (
+                <div key={item.id} className="flex flex-col gap-xs">
+                  <div className="flex items-center gap-xs">
+                    <Link
+                      to={item.url}
+                      onClick={() => !hasChildren && setIsMobileMenuOpen(false)}
+                      className={`flex-1 px-md py-3 rounded-xl font-label text-[14px] font-medium transition-colors ${
+                        location.pathname === item.url
+                          ? 'bg-primary-tint text-primary border border-primary-border'
+                          : 'text-on-surface hover:bg-surface-subtle'
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                    {hasChildren && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveDropdown(isOpen ? null : item.id)}
+                        aria-label={`Submenu ${item.label}`}
+                        className="w-11 h-11 rounded-xl bg-surface border border-outline-subtle flex items-center justify-center text-on-surface-muted"
                       >
-                         <ChevronDown className={`w-5 h-5 transition-transform duration-300 ${activeDropdown === item.id ? 'rotate-180' : ''}`} />
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                          strokeWidth={1.5}
+                        />
                       </button>
-                   )}
-                </div>
-                
-                {item.children && item.children.length > 0 && activeDropdown === item.id && (
-                  <div className="grid grid-cols-1 gap-2 pl-4 animate-in slide-in-from-top-2 duration-300">
-                    {item.children.map(child => (
-                      <Link 
-                        key={child.id} 
-                        to={child.url} 
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className={`flex items-center gap-3 px-5 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${location.pathname === child.url ? 'bg-primary/5 text-primary' : 'text-gray-500 bg-gray-50/50 hover:bg-gray-100'}`}
-                      >
-                        <div className="w-1.5 h-1.5 rounded-full bg-secondary"></div>
-                        {child.label}
-                      </Link>
-                    ))}
+                    )}
                   </div>
-                )}
-              </div>
-            ))}
+
+                  {hasChildren && isOpen && (
+                    <div className="flex flex-col gap-xs pl-md pb-xs">
+                      {item.children!.map((child) => (
+                        <Link
+                          key={child.id}
+                          to={child.url}
+                          onClick={() => setIsMobileMenuOpen(false)}
+                          className={`flex items-center gap-sm px-md py-2.5 rounded-lg font-label text-[13px] font-medium transition-colors ${
+                            location.pathname === child.url
+                              ? 'bg-primary-tint text-primary'
+                              : 'text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle'
+                          }`}
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-champagne-gold" aria-hidden="true" />
+                          {child.label}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
-          <div className="p-6 border-t border-gray-100 bg-gray-50/30">
-            {settings?.header_button_url?.startsWith('http') ? (
-              <a 
-                href={settings.header_button_url} 
-                target="_blank" 
-                rel="noreferrer"
-                className="w-full text-center block text-[11px] font-black text-primary-dark bg-secondary px-6 py-5 rounded-2xl uppercase tracking-[0.2em] shadow-xl shadow-secondary/20 active:scale-95 transition-all"
-              >
-                {settings?.header_button_label || 'Portal Admin'} &rarr;
-              </a>
-            ) : (
-              <Link 
-                to={settings?.header_button_url || "/login"} 
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="w-full text-center block text-[11px] font-black text-primary-dark bg-secondary px-6 py-5 rounded-2xl uppercase tracking-[0.2em] shadow-xl shadow-secondary/20 active:scale-95 transition-all"
-              >
-                {settings?.header_button_label || 'Portal Admin'} &rarr;
-              </Link>
-            )}
+
+          <div className="p-md border-t border-outline-subtle bg-surface">
+            <Link
+              to={ctaUrl.startsWith('http') ? '/kontak' : ctaUrl}
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="w-full inline-flex items-center justify-center gap-xs rounded-full bg-primary text-on-primary px-xl py-3 font-label text-[14px] font-medium hover:bg-primary-hover transition-colors"
+            >
+              <span>{ctaLabel}</span>
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+            </Link>
           </div>
         </div>
       </div>
 
-      <main className={`flex-grow bg-white ${isHomepage ? '' : 'pt-0'}`}>
+      {/* Main Content */}
+      <main className="flex-grow bg-surface-canvas">
         <ErrorBoundary>
           <Outlet />
         </ErrorBoundary>
       </main>
 
-      <footer className="bg-primary-dark pt-24 pb-12 text-white relative overflow-hidden">
-        {/* ... existing footer code ... */}
-        {/* (I'll keep the same footer structure but I need to close the div correctly in a single chunk) */}
-        {/* Since I am just appending the Search Modal, I will target the end of the file */}
-        {/* I'll use a larger block to ensure it lands after footer but before closing div of PublicLayout */}
-        <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-white/5 rounded-full blur-[120px] -mr-64 -mt-64"></div>
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-secondary/5 rounded-full blur-[100px] -ml-40 -mb-40"></div>
-
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 relative z-10">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-y-12 md:gap-16 mb-20">
-            <div className="md:col-span-5 flex flex-col items-center md:items-start text-center md:text-left">
-              <div className="flex items-center gap-5 mb-8">
-                {settings?.header_logo_style === 'landscape' && settings?.site_logo_landscape ? (
-                  <div className="h-16 sm:h-20 transition-all duration-500 group">
-                    <img 
-                      src={getImageUrl(settings.site_logo_landscape)} 
-                      alt={settings?.site_name || "Logo"} 
-                      className="h-full w-auto object-contain transition-transform group-hover:scale-105" 
-                    />
-                  </div>
-                ) : (
-                  <>
-                    <div className="w-16 h-16 bg-white rounded-2xl p-2.5 shadow-2xl shadow-black/40 ring-4 ring-white/5 overflow-hidden group">
-                      {settings?.site_logo ? (
-                        <img src={getImageUrl(settings.site_logo)} alt="Logo" className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-700" />
-                      ) : (
-                        <div className="w-full h-full bg-primary/5 flex items-center justify-center rounded-lg">
-                          <span className="text-primary font-black text-[10px] uppercase text-center leading-tight">Miftahul<br />Ulum</span>
-                        </div>
-                      )}
-                    </div>
-                    <div>
-                      <span className="font-black text-2xl tracking-tighter block leading-tight uppercase italic">{settings?.site_name || 'PORTAL PESANTREN'}</span>
-                      <span className="text-[11px] text-secondary font-black uppercase tracking-[0.3em] mt-1.5 block drop-shadow-sm">{settings?.site_tagline || 'Education Excellence'}</span>
-                    </div>
-                  </>
-                )}
+      {/* 8. Minimalist Editorial Footer */}
+      <footer className="bg-surface-subtle border-t border-outline-subtle">
+        <div className="max-w-[1200px] mx-auto px-md sm:px-xl py-2xl">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-xl pb-2xl border-b border-outline-subtle">
+            {/* Brand Column */}
+            <div className="md:col-span-5 flex flex-col gap-md">
+              <div className="flex items-center gap-sm">
+                <PanyeppenEmblem size={32} />
+                <div className="flex flex-col">
+                  <span className="font-title text-[16px] font-semibold text-on-surface leading-tight">
+                    {brandName}
+                  </span>
+                  <span className="font-label text-[12px] font-medium text-on-surface-muted leading-tight">
+                    {brandTagline}
+                  </span>
+                </div>
               </div>
-              <p className="text-sm text-white/50 mb-10 leading-relaxed max-w-md font-medium italic">
-                {settings?.site_description || 'Pusat keunggulan pendidikan berbasis nilai-nilai keislaman dan inovasi teknologi untuk melahirkan generasi yang bertakwa dan kompetitif.'}
+              <p className="font-body text-[13px] leading-[19px] text-on-surface-muted max-w-[380px]">
+                {brandDescription}
               </p>
-
-              <div className="flex justify-center md:justify-start space-x-4">
+              <div className="flex items-center gap-sm pt-xs">
                 {[
-                  { name: 'Instagram', url: settings?.instagram_url, icon: <Camera className="w-4 h-4" /> },
-                  { name: 'Facebook', url: settings?.facebook_url, icon: <Globe className="w-4 h-4" /> },
-                  { name: 'Youtube', url: settings?.youtube_url, icon: <Play className="w-4 h-4" /> },
-                  { name: 'Twitter', url: settings?.twitter_url, icon: <Send className="w-4 h-4" /> }
-                ].map(social => (
-                  <a
-                    key={social.name}
-                    href={social.url || '#'}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="w-12 h-12 bg-white/5 hover:bg-secondary hover:text-primary-dark rounded-2xl flex items-center justify-center transition-all border border-white/10 group shadow-lg hover:shadow-secondary/20 hover:-translate-y-1.5"
-                    title={social.name}
-                  >
-                    <div className="group-hover:scale-110 transition-transform duration-300">{social.icon}</div>
-                  </a>
-                ))}
+                  { name: 'Instagram', url: settings?.instagram_url, icon: InstagramIcon },
+                  { name: 'Website Resmi', url: settings?.facebook_url || '/', icon: Globe },
+                  { name: 'YouTube', url: settings?.youtube_url, icon: YoutubeIcon },
+                  { name: 'Telegram', url: settings?.twitter_url, icon: Send },
+                ].map((social) => {
+                  const Icon = social.icon;
+                  return (
+                    <a
+                      key={social.name}
+                      href={social.url || '#'}
+                      target={social.url?.startsWith('http') ? '_blank' : undefined}
+                      rel={social.url?.startsWith('http') ? 'noreferrer' : undefined}
+                      aria-label={social.name}
+                      className="w-9 h-9 rounded-full bg-surface border border-outline-subtle flex items-center justify-center text-on-surface-muted hover:text-primary hover:border-primary-border transition-colors duration-150"
+                    >
+                      <Icon className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                    </a>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="md:col-span-3 text-center md:text-left">
-              <h3 className="text-secondary font-black mb-8 md:mb-10 text-[11px] uppercase tracking-[0.4em] flex items-center justify-center md:justify-start gap-3">
-                <span className="w-3 h-0.5 bg-secondary rounded-full"></span>
-                Links
-              </h3>
-              <ul className="grid grid-cols-2 md:grid-cols-1 gap-y-4 gap-x-8 md:space-y-5 text-[12px] md:text-[13px] text-white/40 font-black uppercase tracking-widest italic font-mono">
-                <li>
-                  <Link to="/" className="hover:text-secondary transition-all flex items-center justify-center md:justify-start gap-3 group">
-                    <ArrowRight className="w-3.5 h-3.5 opacity-0 -ml-6 md:group-hover:opacity-100 group-hover:ml-0 transition-all duration-300 text-secondary hidden md:block" />
-                    Beranda
+            {/* Links Column */}
+            <div className="md:col-span-3 flex flex-col gap-md">
+              <span className="font-label text-[13px] font-medium text-on-surface">Tautan</span>
+              <nav aria-label="Footer Navigation" className="grid grid-cols-2 md:grid-cols-1 gap-sm">
+                <Link
+                  to="/"
+                  className="font-body text-[13px] text-on-surface-muted hover:text-on-surface transition-colors duration-150"
+                >
+                  Beranda
+                </Link>
+                {menus.map((item) => (
+                  <Link
+                    key={item.id}
+                    to={item.url}
+                    className="font-body text-[13px] text-on-surface-muted hover:text-on-surface transition-colors duration-150"
+                  >
+                    {item.label}
                   </Link>
-                </li>
-                {menus.map(item => (
-                  <li key={item.id}>
-                    <Link to={item.url} className="hover:text-secondary transition-all flex items-center justify-center md:justify-start gap-3 group">
-                      <ArrowRight className="w-3.5 h-3.5 opacity-0 -ml-6 md:group-hover:opacity-100 group-hover:ml-0 transition-all duration-300 text-secondary hidden md:block" />
-                      {item.label}
-                    </Link>
-                  </li>
                 ))}
-              </ul>
+              </nav>
             </div>
 
-            <div className="md:col-span-4 text-center md:text-left">
-              <h3 className="text-secondary font-black mb-8 md:mb-10 text-[11px] uppercase tracking-[0.4em] flex items-center justify-center md:justify-start gap-3">
-                <span className="w-3 h-0.5 bg-secondary rounded-full"></span>
-                Official
-              </h3>
-              <ul className="space-y-6 md:space-y-8">
-                <li className="flex flex-col md:flex-row items-center md:items-start gap-4 md:gap-6 group">
-                  <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center shrink-0 border border-white/10 text-secondary group-hover:bg-secondary group-hover:text-primary-dark transition-all duration-500 shadow-inner">
-                    <MapPin className="w-5 h-5" />
+            {/* Official Contact Column */}
+            <div className="md:col-span-4 flex flex-col gap-md">
+              <span className="font-label text-[13px] font-medium text-on-surface">Official</span>
+              <div className="flex flex-col gap-md">
+                <div className="flex items-start gap-sm">
+                  <MapPin className="w-4 h-4 text-primary mt-0.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  <div className="flex flex-col">
+                    <span className="font-label text-[12px] text-on-surface-muted">Lokasi</span>
+                    <span className="font-body text-[13px] text-on-surface">{contactAddress}</span>
                   </div>
-                  <div>
-                    <span className="text-[9px] text-white/30 font-black uppercase tracking-[0.2em] block mb-1.5 font-mono">LOKASI</span>
-                    <span className="text-[12px] leading-relaxed font-bold text-white/80 block max-w-sm">{settings?.site_address || 'Jl. PP. Miftahul Ulum Bettet Pamekasan, Jawa Timur'}</span>
+                </div>
+                <div className="flex items-start gap-sm">
+                  <Mail className="w-4 h-4 text-primary mt-0.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  <div className="flex flex-col">
+                    <span className="font-label text-[12px] text-on-surface-muted">Email</span>
+                    <span className="font-body text-[13px] text-on-surface">{contactEmail}</span>
                   </div>
-                </li>
-                <li className="flex flex-col md:flex-row items-center md:items-start gap-4 md:gap-6 group">
-                  <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center shrink-0 border border-white/10 text-secondary group-hover:bg-secondary group-hover:text-primary-dark transition-all duration-500 shadow-inner">
-                    <Mail className="w-5 h-5" />
+                </div>
+                <div className="flex items-start gap-sm">
+                  <Phone className="w-4 h-4 text-primary mt-0.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  <div className="flex flex-col">
+                    <span className="font-label text-[12px] text-on-surface-muted">Telepon / WA</span>
+                    <span className="font-body text-[13px] text-on-surface tabular-nums">{contactPhone}</span>
                   </div>
-                  <div>
-                    <span className="text-[9px] text-white/30 font-black uppercase tracking-[0.2em] block mb-1.5 font-mono">EMAIL</span>
-                    <span className="text-[13px] font-black text-white/90">{settings?.contact_email || 'info@lembaga.ac.id'}</span>
-                  </div>
-                </li>
-                <li className="flex flex-col md:flex-row items-center md:items-start gap-4 md:gap-6 group">
-                  <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center shrink-0 border border-white/10 text-secondary group-hover:bg-secondary group-hover:text-primary-dark transition-all duration-500 shadow-inner">
-                    <Phone className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-[9px] text-white/30 font-black uppercase tracking-[0.2em] block mb-1.5 font-mono">TELEPHONE / WA</span>
-                    <span className="text-[16px] font-black text-white tracking-widest">{settings?.contact_phone || '081234567890'}</span>
-                  </div>
-                </li>
-              </ul>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="border-t border-white/5 pt-12 mt-12 flex flex-col lg:flex-row justify-between items-center gap-8">
-            <div className="flex flex-col items-center lg:items-start gap-2 text-center lg:text-left">
-              <p className="text-[11px] font-black text-white/60 uppercase tracking-[0.5em]">
-                &copy; {new Date().getFullYear()} {settings?.site_name || 'CMS Pesantren'} . Hak Cipta Dilindungi
-              </p>
-              <div className="flex items-center justify-center lg:justify-start gap-3 text-[9px] font-bold text-white/40 uppercase tracking-widest">
-                <span>CMS Pesantren Engine v2.0</span>
-                <span className="w-1 h-1 bg-white/40 rounded-full"></span>
-                <span>Optimized Production Build</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-10">
-              <div className="flex items-center gap-2 text-[10px] font-black text-white/40 uppercase tracking-widest group">
-                Made with <Heart className="w-3 h-3 text-red-600 fill-red-500/30 group-hover:fill-red-500 transition-all duration-700" /> by HmDevelop
-              </div>
-            </div>
+          <div className="pt-lg flex flex-col sm:flex-row items-center justify-between gap-sm text-center sm:text-left">
+            <span className="font-label text-[12px] text-on-surface-muted">
+              &copy; {new Date().getFullYear()} {brandName}. Hak Cipta Dilindungi.
+            </span>
+            <span className="font-label text-[12px] text-on-surface-muted">Portal Resmi Pesantren</span>
           </div>
         </div>
       </footer>
 
-      {/* Modern Command Center Search (Spotlight Style) */}
-      <div className={`fixed inset-0 z-[100] transition-all duration-500 flex items-start justify-center p-4 sm:p-24 ${isSearchOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
-        <div className="absolute inset-0 bg-primary-dark/60 backdrop-blur-md" onClick={() => setIsSearchOpen(false)}></div>
+      {/* Spotlight Search Modal */}
+      <div
+        className={`fixed inset-0 z-[100] transition-all duration-300 flex items-start justify-center p-4 sm:p-16 md:p-24 ${
+          isSearchOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      >
+        <div
+          className="absolute inset-0 bg-on-surface/35 backdrop-blur-md"
+          onClick={() => setIsSearchOpen(false)}
+        />
 
-        <div className={`relative w-full max-w-xl transition-all duration-500 ease-out transform ${isSearchOpen ? 'translate-y-0 scale-100' : '-translate-y-12 scale-95'}`}>
-          
-          <div className="bg-white/95 backdrop-blur-2xl rounded-[2rem] shadow-[0_32px_128px_rgba(0,0,0,0.2)] border border-white/20 overflow-hidden flex flex-col max-h-[75vh]">
-            
-            {/* Compact Search Input Area */}
-            <div className="relative border-b border-gray-100 p-5 sm:p-6">
-              <Search className={`w-5 h-5 absolute left-10 top-1/2 -translate-y-1/2 transition-colors ${isSearching ? 'text-secondary animate-pulse' : 'text-gray-300'}`} />
+        <div
+          className={`relative w-full max-w-xl transition-all duration-300 ease-out transform ${
+            isSearchOpen ? 'translate-y-0 scale-100' : '-translate-y-6 scale-95'
+          }`}
+        >
+          <div className="bg-surface/95 backdrop-blur-2xl rounded-2xl shadow-[0_24px_64px_-12px_rgba(29,29,31,0.2)] border border-outline-subtle overflow-hidden flex flex-col max-h-[75vh]">
+            <div className="relative border-b border-outline-subtle p-4 sm:p-5 flex items-center gap-3">
+              <Search
+                className={`w-4.5 h-4.5 shrink-0 ${isSearching ? 'text-primary animate-pulse' : 'text-on-surface-muted'}`}
+                strokeWidth={1.5}
+              />
               <input
                 autoFocus={isSearchOpen}
                 type="text"
-                placeholder="Cari berita, agenda, atau info..."
+                placeholder="Cari berita, agenda, atau informasi pesantren..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-gray-50 border-none focus:ring-0 text-gray-900 pl-12 pr-12 py-3.5 rounded-xl text-sm font-bold placeholder:text-gray-300 placeholder:font-medium italic"
+                className="w-full bg-transparent border-none focus:ring-0 focus:outline-none text-on-surface text-[15px] placeholder:text-on-surface-muted/70"
               />
-              <button 
+              <button
+                type="button"
                 onClick={() => setIsSearchOpen(false)}
-                className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-300 hover:text-red-500 transition-colors"
+                aria-label="Tutup pencarian"
+                className="text-on-surface-muted hover:text-on-surface transition-colors px-2 py-1 rounded-md bg-surface-subtle text-[11px] font-medium"
               >
-                <div className="bg-white shadow-sm border border-gray-100 px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest hidden sm:block">ESC</div>
-                <CloseIcon className="w-4 h-4 sm:hidden" />
+                ESC
               </button>
             </div>
 
-            {/* Compact Results Area */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-5 sm:p-6">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5">
               {searchQuery.trim() === '' ? (
-                <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-                  <h4 className="text-[9px] font-black text-gray-400 uppercase tracking-[0.2em] mb-5 flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 bg-secondary rounded-full"></span> Pintasan Cepat
+                <div>
+                  <h4 className="font-label text-[11px] font-medium text-on-surface-muted mb-3">
+                    Pintasan Cepat
                   </h4>
-                  <div className="grid grid-cols-1 gap-2.5">
+                  <div className="grid grid-cols-1 gap-2">
                     {[
-                      { label: 'Warta Terbaru', path: '/berita', icon: <Newspaper className="w-4 h-4" />, color: 'bg-blue-50 text-blue-500' },
-                      { label: 'Agenda Santri', path: '/agenda', icon: <Calendar className="w-4 h-4" />, color: 'bg-yellow-50 text-yellow-600' },
-                      { label: 'Pengumuman', path: '/pengumuman', icon: <Megaphone className="w-4 h-4" />, color: 'bg-red-50 text-red-500' },
-                    ].map((link, idx) => (
-                      <Link 
-                        key={idx} 
-                        to={link.path} 
-                        onClick={() => setIsSearchOpen(false)}
-                        className="flex items-center gap-3 p-3.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-lg hover:shadow-black/5 border border-transparent hover:border-gray-100 transition-all group"
-                      >
-                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${link.color} group-hover:scale-105 transition-transform shadow-inner`}>
-                          {link.icon}
-                        </div>
-                        <span className="text-xs font-black text-gray-600 uppercase tracking-tight italic group-hover:text-primary">{link.label}</span>
-                      </Link>
-                    ))}
+                      { label: 'Warta Pesantren Terbaru', path: '/berita', icon: Newspaper },
+                      { label: 'Kalender Agenda Santri', path: '/agenda', icon: Calendar },
+                      { label: 'Pengumuman & Layanan', path: '/pengumuman', icon: Megaphone },
+                    ].map((link) => {
+                      const Icon = link.icon;
+                      return (
+                        <Link
+                          key={link.path}
+                          to={link.path}
+                          onClick={() => setIsSearchOpen(false)}
+                          className="flex items-center justify-between p-3 rounded-xl bg-surface-subtle/60 hover:bg-primary-tint border border-transparent hover:border-primary-border transition-colors group"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-surface border border-outline-subtle flex items-center justify-center text-primary">
+                              <Icon className="w-4 h-4" strokeWidth={1.5} />
+                            </div>
+                            <span className="font-label text-[13px] font-medium text-on-surface">
+                              {link.label}
+                            </span>
+                          </div>
+                          <ArrowRight className="w-3.5 h-3.5 text-on-surface-muted group-hover:text-primary transition-colors" />
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               ) : isSearching ? (
-                <div className="py-12 text-center flex flex-col items-center gap-4">
-                   <div className="w-10 h-10 border-4 border-gray-100 border-t-secondary rounded-full animate-spin"></div>
-                   <p className="text-gray-400 font-black text-[9px] uppercase tracking-[0.3em] italic">Mencari...</p>
+                <div className="py-10 text-center flex flex-col items-center gap-3">
+                  <div className="w-7 h-7 border-2 border-outline border-t-primary rounded-full animate-spin" />
+                  <p className="font-label text-[12px] text-on-surface-muted">Mencari informasi...</p>
                 </div>
-              ) : (!searchResults || (searchResults.posts.length === 0 && searchResults.agendas.length === 0 && searchResults.announcements.length === 0)) ? (
-                <div className="py-12 text-center flex flex-col items-center gap-6 animate-in zoom-in duration-300">
-                  <div className="w-16 h-16 bg-gray-50 rounded-2xl flex items-center justify-center border border-dashed border-gray-200">
-                    <AlertCircle className="w-8 h-8 text-gray-200" />
-                  </div>
+              ) : !searchResults ||
+                (searchResults.posts.length === 0 &&
+                  searchResults.agendas.length === 0 &&
+                  searchResults.announcements.length === 0) ? (
+                <div className="py-10 text-center flex flex-col items-center gap-3">
+                  <AlertCircle className="w-8 h-8 text-on-surface-muted/40" strokeWidth={1.5} />
                   <div>
-                    <h5 className="text-sm font-black text-gray-900 uppercase italic tracking-tighter">Tidak Ditemukan</h5>
-                    <p className="text-gray-400 text-[10px] font-medium mt-1">"{searchQuery}" tidak tersedia.</p>
+                    <p className="font-title text-[15px] font-semibold text-on-surface">Tidak Ditemukan</p>
+                    <p className="font-body text-[13px] text-on-surface-muted mt-0.5">
+                      Hasil untuk "{searchQuery}" tidak tersedia.
+                    </p>
                   </div>
                 </div>
               ) : (
-                <div className="space-y-8 pb-4">
+                <div className="space-y-5">
                   {[
-                    { title: 'Berita', data: searchResults.posts, path: '/berita', icon: <Newspaper className="w-3.5 h-3.5" />, color: 'text-blue-500' },
-                    { title: 'Agenda', data: searchResults.agendas, path: '/agenda', icon: <Calendar className="w-3.5 h-3.5" />, color: 'text-yellow-600' },
-                    { title: 'Informasi', data: searchResults.announcements, path: '/pengumuman', icon: <Megaphone className="w-3.5 h-3.5" />, color: 'text-red-500' }
-                  ].filter(cat => cat.data.length > 0).map((cat, idx) => (
-                    <div key={idx} className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-                      <h4 className={`text-[8px] font-black uppercase tracking-[0.3em] mb-4 flex items-center gap-2 ${cat.color}`}>
-                        {cat.title}
-                        <span className="bg-gray-100 text-gray-400 px-1.5 py-0.5 rounded-full text-[7px]">{cat.data.length}</span>
-                      </h4>
-                      <div className="grid grid-cols-1 gap-2">
-                        {cat.data.map((item: any) => (
-                          <Link
-                            key={item.id}
-                            to={`${cat.path}/${item.slug}`}
-                            onClick={() => setIsSearchOpen(false)}
-                            className="group flex items-center gap-4 p-3 rounded-xl hover:bg-gray-50 border border-transparent hover:border-gray-100 transition-all"
-                          >
-                            <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-gray-100 group-hover:bg-white group-hover:shadow-md transition-all ${cat.color}`}>
-                              {cat.icon}
-                            </div>
-                            <div className="flex-1">
-                              <h5 className="text-gray-900 font-bold text-[13px] group-hover:text-primary transition-colors line-clamp-1 italic uppercase tracking-tight leading-none">{item.title}</h5>
-                              <p className="text-gray-400 text-[9px] mt-1 line-clamp-1 font-medium italic opacity-70">{item.content?.replace(/<[^>]*>?/gm, '').substring(0, 80)}</p>
-                            </div>
-                            <ArrowRight className="w-3.5 h-3.5 text-gray-200 group-hover:text-primary group-hover:translate-x-1 transition-all" />
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
+                    { title: 'Warta & Berita', data: searchResults.posts, path: '/berita', icon: Newspaper },
+                    { title: 'Agenda', data: searchResults.agendas, path: '/agenda', icon: Calendar },
+                    { title: 'Pengumuman', data: searchResults.announcements, path: '/pengumuman', icon: Megaphone },
+                  ]
+                    .filter((cat) => cat.data.length > 0)
+                    .map((cat) => {
+                      const Icon = cat.icon;
+                      return (
+                        <div key={cat.title}>
+                          <h4 className="font-label text-[11px] font-medium text-on-surface-muted mb-2">
+                            {cat.title} ({cat.data.length})
+                          </h4>
+                          <div className="grid grid-cols-1 gap-1.5">
+                            {cat.data.map((item: SearchItem) => (
+                              <Link
+                                key={item.id}
+                                to={`${cat.path}/${item.slug}`}
+                                onClick={() => setIsSearchOpen(false)}
+                                className="group flex items-center gap-3 p-2.5 rounded-xl hover:bg-surface-subtle transition-colors"
+                              >
+                                <div className="w-9 h-9 rounded-lg bg-primary-tint border border-primary-border flex items-center justify-center text-primary shrink-0">
+                                  <Icon className="w-4 h-4" strokeWidth={1.5} />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <h5 className="font-title text-[14px] font-semibold text-on-surface group-hover:text-primary truncate">
+                                    {item.title}
+                                  </h5>
+                                  <p className="font-body text-[12px] text-on-surface-muted truncate">
+                                    {item.content?.replace(/<[^>]*>?/gm, '').substring(0, 80)}
+                                  </p>
+                                </div>
+                                <ArrowRight className="w-3.5 h-3.5 text-on-surface-muted group-hover:text-primary shrink-0" />
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
                 </div>
               )}
-            </div>
-
-            {/* Compact Footer */}
-            <div className="bg-gray-50/80 px-6 py-3 flex items-center justify-between border-t border-gray-100">
-                <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-1.5">
-                        <kbd className="bg-white border border-gray-200 rounded px-1 py-0.5 text-[8px] font-black text-gray-400 shadow-sm">Enter</kbd>
-                        <span className="text-[8px] font-black text-gray-400 uppercase tracking-widest">Pilih</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                        <kbd className="bg-white border border-gray-200 rounded px-1 py-0.5 text-[8px] font-black text-gray-400 shadow-sm">K</kbd>
-                        <span className="text-[8px] font-black text-gray-400 uppercase tracking-widest">Cari</span>
-                    </div>
-                </div>
-                <p className="text-[8px] font-black text-primary/40 uppercase tracking-widest italic opacity-50">Spotlight Search v2.1</p>
             </div>
           </div>
         </div>

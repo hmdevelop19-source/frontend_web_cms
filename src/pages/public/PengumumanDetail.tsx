@@ -1,17 +1,20 @@
 import { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Megaphone, Calendar, Clock, Loader2, Bell, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Calendar, Clock, Megaphone } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import api from '../../lib/api';
 import SEO from '../../components/SEO';
+import Skeleton from '../../components/ui/Skeleton';
+import { BentoReveal } from '../../components/motion/ScrollEffects';
 import { useSettingsStore } from '../../store/settingsStore';
+import { formatHijriArabic, gregorianToHijri, type HijriCalendarApiResponse } from '../../lib/hijriCalendar';
 import type { Announcement } from '../../types';
 
 export default function AnnouncementDetail() {
   const { slug } = useParams();
   const { settings } = useSettingsStore();
-  const siteName = settings?.site_name || 'Portal Pesantren';
+  const siteName = settings?.site_name || 'PP. Miftahul Ulum Panyeppen';
 
   const { data: announcement, isLoading, error } = useQuery<Announcement>({
     queryKey: ['public-announcement', slug],
@@ -21,152 +24,207 @@ export default function AnnouncementDetail() {
     },
   });
 
+  const { data: hijriCalendarData } = useQuery<HijriCalendarApiResponse>({
+    queryKey: ['public-hijri-calendar'],
+    queryFn: async () => {
+      const response = await api.get('/public/hijri-calendar');
+      return response.data;
+    },
+    staleTime: 6 * 60 * 60 * 1000,
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [slug]);
 
   if (isLoading) {
     return (
-      <div className="h-screen flex flex-col items-center justify-center gap-6 bg-gray-50">
-        <Loader2 className="w-16 h-16 text-primary animate-spin" />
-        <p className="text-gray-400 font-black text-xs uppercase tracking-[0.3em] animate-pulse">Menghimpun Informasi...</p>
+      <div className="bg-surface-canvas min-h-screen py-2xl">
+        <div className="max-w-[1200px] mx-auto px-md sm:px-xl grid grid-cols-1 lg:grid-cols-12 gap-xl">
+          <div className="lg:col-span-8 space-y-lg">
+            <Skeleton width="220px" height="18px" />
+            <Skeleton height="42px" width="80%" />
+            <Skeleton height="320px" className="rounded-xl" />
+          </div>
+          <div className="lg:col-span-4">
+            <Skeleton height="240px" className="rounded-xl" />
+          </div>
+        </div>
       </div>
     );
   }
 
   if (error || !announcement) {
     return (
-      <div className="min-h-screen pt-40 pb-20 px-4 bg-gray-50 flex flex-col items-center justify-center text-center">
-        <div className="w-24 h-24 bg-primary/5 text-primary rounded-3xl flex items-center justify-center mb-8 shadow-xl shadow-primary/10 rotate-12 transition-all">
-            <Megaphone className="w-10 h-10" />
+      <div className="min-h-[65vh] bg-surface-canvas flex flex-col items-center justify-center text-center px-md py-3xl">
+        <div className="w-14 h-14 rounded-full bg-primary-tint border border-primary-border flex items-center justify-center text-primary mb-md">
+          <Megaphone className="w-6 h-6" strokeWidth={1.5} />
         </div>
-        <h1 className="text-4xl font-black text-gray-900 mb-4 tracking-tighter italic uppercase text-center">Pengumuman Tidak Ditemukan</h1>
-        <p className="text-gray-500 max-w-md mb-10 font-medium italic text-center text-sm leading-relaxed">Informasi yang Anda cari mungkin telah berkalu atau dihapus oleh administrator.</p>
-        <Link to="/pengumuman" className="bg-primary text-white px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-primary/30 transition-all hover:-translate-y-1 active:scale-95">
+        <h1 className="font-headline text-[28px] font-semibold text-on-surface mb-xs">
+          Pengumuman Tidak Ditemukan
+        </h1>
+        <p className="font-body text-[15px] text-on-surface-muted max-w-md mb-lg">
+          Informasi yang Anda cari mungkin telah kedaluwarsa atau dihapus.
+        </p>
+        <Link
+          to="/pengumuman"
+          className="rounded-full bg-primary text-on-primary px-xl py-2.5 font-label text-[14px] font-medium hover:bg-primary-hover transition-colors"
+        >
           Lihat Semua Pengumuman
         </Link>
       </div>
     );
   }
 
-  const announcementSchema = announcement ? {
-    "@context": "https://schema.org",
-    "@type": "NewsArticle",
-    "headline": announcement.title,
-    "description": announcement.meta_description || announcement.content?.replace(/<[^>]+>/g, '').slice(0, 160),
-    "datePublished": announcement.created_at,
-    "author": {
-      "@type": "Organization",
-      "name": siteName,
-      "url": window.location.origin
-    }
-  } : undefined;
+  const releaseIso = announcement.created_at ? announcement.created_at.slice(0, 10) : '';
+  const releaseHijri = releaseIso ? gregorianToHijri(releaseIso, hijriCalendarData?.taqwim) : null;
+
+  const announcementSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: announcement.title,
+    description: announcement.meta_description || announcement.content?.replace(/<[^>]+>/g, '').slice(0, 160),
+    datePublished: announcement.created_at,
+    author: {
+      '@type': 'Organization',
+      name: siteName,
+      url: window.location.origin,
+    },
+  };
 
   return (
-    <div className="bg-white min-h-screen">
-      <SEO 
+    <div className="bg-surface-canvas min-h-screen pb-section">
+      <SEO
         title={announcement.meta_title || announcement.title}
-        description={announcement.meta_description || announcement.content?.replace(/<[^>]+>/g, '').slice(0, 160) || 'Pengumuman resmi dari pesantren kami.'}
+        description={
+          announcement.meta_description ||
+          announcement.content?.replace(/<[^>]+>/g, '').slice(0, 160) ||
+          'Pengumuman resmi dari pesantren kami.'
+        }
         type="article"
         structuredData={announcementSchema}
       />
 
-      {/* Hero Header Section */}
-      <section className={`pt-24 md:pt-32 pb-32 md:pb-48 px-4 relative overflow-hidden transition-colors duration-500 text-left ${announcement.priority === 'high' ? 'bg-primary-dark' : 'bg-primary'}`}>
-        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>
-        <div className="max-w-7xl mx-auto relative z-10">
-            <div className="mb-4 md:mb-6 animate-fade-in">
-                <Breadcrumbs items={[
-                    { label: 'Pengumuman', path: '/pengumuman' },
-                    { label: announcement.title }
-                ]} className="text-white/80" />
+      <div className="max-w-[1200px] w-full mx-auto px-md sm:px-xl py-xl sm:py-2xl">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+          {/* Left Column (~66%) matching publikasi.html */}
+          <article className="lg:col-span-8 flex flex-col gap-lg">
+            <Breadcrumbs
+              items={[{ label: 'Pengumuman', path: '/pengumuman' }, { label: announcement.title }]}
+              className="!mb-0"
+            />
+
+            <div>
+              <span
+                role="status"
+                className="inline-flex items-center gap-xs rounded-full bg-primary-tint border border-primary-border text-on-primary-tint px-md py-xs font-label text-[13px] font-medium"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true" />
+                <span>{announcement.priority === 'high' ? 'Pemberitahuan Penting' : 'Pengumuman Resmi'}</span>
+              </span>
             </div>
 
-            <div className="max-w-4xl">
-                <p className="text-[10px] font-black text-secondary uppercase tracking-[0.3em] mb-4">
-                    — {announcement.priority === 'high' ? 'Pemberitahuan Penting' : 'Pengumuman Resmi'}
-                </p>
-                <h1 className="text-3xl md:text-6xl font-black text-white leading-tight tracking-tighter uppercase drop-shadow-2xl">
-                    {announcement.title}
-                </h1>
+            <div className="flex flex-wrap items-center gap-md sm:gap-lg text-on-surface-muted">
+              <div className="inline-flex items-center gap-xs">
+                <Calendar className="w-4 h-4 text-champagne-gold" strokeWidth={1.5} />
+                <span className="font-label text-[12px] font-medium tabular-nums">
+                  {new Date(announcement.created_at).toLocaleDateString('id-ID', {
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </span>
+                {releaseHijri && (
+                  <span
+                    dir="rtl"
+                    lang="ar"
+                    style={{ fontFamily: '"Noto Naskh Arabic", "Inter", sans-serif' }}
+                    className="text-[12px] text-primary font-medium ml-1"
+                  >
+                    · {formatHijriArabic(releaseHijri)}
+                  </span>
+                )}
+              </div>
+              <div className="inline-flex items-center gap-xs">
+                <Clock className="w-4 h-4" strokeWidth={1.5} />
+                <span className="font-label text-[12px] font-medium">
+                  {announcement.priority === 'high' ? 'Prioritas Tinggi' : 'Resmi & Berlaku'}
+                </span>
+              </div>
             </div>
-        </div>
-        
-        {/* Slant Divider */}
-        <div className="absolute bottom-0 left-0 right-0 h-24 bg-white clip-path-slant-up"></div>
-      </section>
 
-      {/* Main Content Section */}
-      <section className="max-w-7xl mx-auto px-4 -mt-20 md:-mt-32 relative z-20 pb-20 md:pb-40 text-left">
-        <div className="flex flex-col lg:flex-row gap-8 md:gap-12">
-            {/* Left Column: Sidebar Info */}
-            <div className="lg:w-1/3 order-2 lg:order-1">
-                <div className="bg-white rounded-[2.5rem] md:rounded-[40px] shadow-2xl p-6 md:p-10 border border-gray-100 flex flex-col gap-8 md:gap-10 sticky top-32 group text-left">
-                    <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:rotate-12 transition-transform">
-                        <Bell className="w-40 h-40" />
-                    </div>
-                    
-                    <div className="space-y-8 relative z-10">
-                        {/* Publication Date */}
-                        <div className="flex items-start gap-5">
-                            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-xl shrink-0 ${announcement.priority === 'high' ? 'bg-secondary/10 text-secondary border border-secondary/20 font-bold' : 'bg-primary/5 text-primary shadow-primary/10'}`}>
-                                <Calendar className="w-6 h-6 text-current" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 leading-none">Tanggal Rilis</p>
-                                <p className="text-lg font-black text-gray-800 leading-tight">
-                                    {new Date(announcement.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
-                                </p>
-                            </div>
-                        </div>
+            <h1 className="font-headline text-[28px] leading-[34px] md:text-[36px] md:leading-[42px] tracking-[-0.025em] font-semibold text-on-surface text-balance">
+              {announcement.title}
+            </h1>
 
-                        {/* Status / Category */}
-                        <div className="flex items-start gap-5">
-                            <div className="w-14 h-14 bg-gray-50 text-gray-400 rounded-2xl flex items-center justify-center border border-gray-100 shrink-0">
-                                <Clock className="w-6 h-6" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 leading-none">Waktu Berlaku</p>
-                                <p className="text-lg font-black text-gray-800 leading-tight italic uppercase tracking-tighter">Hingga Informatif</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="pt-10 border-t border-gray-50 flex items-center justify-between">
-                        <p className="text-[10px] font-bold text-gray-400 italic">Pusat Data & Informasi Pesantren</p>
-                    </div>
+            <BentoReveal>
+              <div className="rounded-xl bg-surface border border-outline-subtle p-lg sm:p-xl shadow-[0_12px_40px_-12px_rgba(29,29,31,0.05)] flex flex-col gap-lg">
+                <div className="prose prose-lg max-w-prose font-body text-[16px] sm:text-[18px] leading-[28px] text-on-surface">
+                  {announcement.content ? (
+                    <div dangerouslySetInnerHTML={{ __html: announcement.content }} />
+                  ) : (
+                    <p>Pemberitahuan resmi ini sedang dalam tahap diseminasi oleh sekretariat pesantren.</p>
+                  )}
                 </div>
-            </div>
 
-            <div className="lg:w-2/3 order-1 lg:order-2 text-left">
-                <div className="bg-white rounded-[2.5rem] md:rounded-[40px] p-6 md:p-16 border border-gray-100 shadow-sm min-h-[400px] md:min-h-[600px] relative overflow-hidden group">
-                    <div className="prose prose-lg prose-primary max-w-none">
-                        <h2 className="text-3xl font-black text-gray-900 mb-10 border-b-8 border-secondary pb-4 inline-block italic uppercase tracking-tighter">
-                            Rincian Pengumuman
-                        </h2>
-                        <div className="text-gray-700 leading-relaxed font-serif text-lg md:text-xl italic">
-                            {announcement.content ? (
-                                <div dangerouslySetInnerHTML={{ __html: announcement.content }} />
-                            ) : (
-                                <p className="text-gray-400">Pemberitahuan resmi ini sedang dalam tahap diseminasi oleh sekretariat pesantren.</p>
-                            )}
-                        </div>
-                    </div>
+                {announcement.priority === 'high' && (
+                  <div className="rounded-xl bg-primary-tint/60 border border-primary-border p-md flex items-start gap-sm">
+                    <AlertTriangle className="w-5 h-5 text-champagne-gold shrink-0 mt-0.5" strokeWidth={1.5} />
+                    <p className="font-body text-[13px] leading-[20px] text-on-surface">
+                      Perhatian: Pengumuman ini bersifat penting dan memerlukan tindak lanjut atau perhatian segera.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </BentoReveal>
+          </article>
 
-                    {announcement.priority === 'high' && (
-                        <div className="mt-20 p-10 bg-primary/5 rounded-3xl border border-primary/20 italic transition-all group-hover:shadow-xl group-hover:shadow-primary/5">
-                            <p className="text-sm text-primary font-bold leading-relaxed flex items-center gap-2">
-                                <AlertTriangle className="w-4 h-4 text-secondary" /> Perhatian: Pengumuman ini bersifat sangat penting dan membutuhkan tindakan atau perhatian segera.
-                            </p>
-                        </div>
+          {/* Right Column (~34%) */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-xl">
+            <BentoReveal delay={60}>
+              <div className="rounded-xl bg-surface border border-outline-subtle p-lg shadow-[0_12px_40px_-12px_rgba(29,29,31,0.06)] flex flex-col gap-lg">
+                <h2 className="font-headline text-[20px] leading-[28px] tracking-[-0.015em] font-semibold text-on-surface">
+                  Informasi Edaran
+                </h2>
+
+                <div className="flex items-start gap-md">
+                  <div className="w-10 h-10 rounded-full bg-primary-tint border border-primary-border flex items-center justify-center text-primary shrink-0">
+                    <Calendar className="w-4 h-4" strokeWidth={1.5} />
+                  </div>
+                  <div>
+                    <span className="font-label text-[12px] text-on-surface-muted block">Tanggal Rilis</span>
+                    <span className="font-title text-[15px] font-semibold text-on-surface block tabular-nums">
+                      {new Date(announcement.created_at).toLocaleDateString('id-ID', {
+                        day: '2-digit',
+                        month: 'long',
+                        year: 'numeric',
+                      })}
+                    </span>
+                    {releaseHijri && (
+                      <span
+                        dir="rtl"
+                        lang="ar"
+                        style={{ fontFamily: '"Noto Naskh Arabic", "Inter", sans-serif' }}
+                        className="text-[13px] font-medium text-primary block mt-0.5"
+                      >
+                        {formatHijriArabic(releaseHijri)}
+                      </span>
                     )}
+                  </div>
                 </div>
-            </div>
+
+                <Link
+                  to="/pengumuman"
+                  className="w-full inline-flex items-center justify-center gap-xs rounded-full bg-surface-subtle border border-outline text-on-surface px-lg py-sm font-label text-[13px] font-medium hover:bg-primary-tint hover:text-primary hover:border-primary-border transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Lihat Semua Pengumuman</span>
+                </Link>
+              </div>
+            </BentoReveal>
+          </aside>
         </div>
-      </section>
-      
-      {/* Footer Decoration Slant */}
-      <div className="h-24 bg-gray-50 clip-path-slant-down"></div>
+      </div>
     </div>
   );
 }

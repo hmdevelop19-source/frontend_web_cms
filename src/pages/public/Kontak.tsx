@@ -1,9 +1,29 @@
-import { Mail, Phone, MapPin, Send, CheckCircle2, Loader2, MessageSquare, Camera, Play, AlertCircle, ArrowRight } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  ExternalLink,
+  Globe,
+  Loader2,
+  Mail,
+  MapPin,
+  MessageSquare,
+  Phone,
+  Send,
+} from 'lucide-react';
 import api from '../../lib/api';
-import Breadcrumbs from '../../components/Breadcrumbs';
 import { useSeoMeta } from '../../hooks/useSeoMeta';
 import { useSettingsStore } from '../../store/settingsStore';
+import EditorialPageHeader from '../../components/ui/EditorialPageHeader';
+import { BentoReveal, BentoSpotlightCard } from '../../components/motion/ScrollEffects';
+
+const SEEDED_PLACEHOLDER_EMAILS = ['info@pesantren.ac.id', 'info@lembaga.ac.id'];
+const SEEDED_PLACEHOLDER_PHONES = ['+62 812 3456 789', '0812-3456-7890', '081234567890'];
+const SEEDED_PLACEHOLDER_ADDRESSES = [
+  'Jl. Pendidikan No. 123, Pamekasan, Jawa Timur',
+  'Jl. PP. Miftahul Ulum Bettet Pamekasan, Jawa Timur',
+];
 
 export default function Kontak() {
   const { settings, fetchSettings, isLoading: settingsLoading } = useSettingsStore();
@@ -11,7 +31,7 @@ export default function Kontak() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [form, setForm] = useState({ name: '', email: '', subject: 'Informasi Pendaftaran', message: '' });
-  const siteName = settings?.site_name || 'Portal Pesantren';
+  const siteName = settings?.site_name || 'PP. Miftahul Ulum Panyeppen';
 
   useSeoMeta({
     title: `Hubungi Kami — ${siteName}`,
@@ -29,7 +49,7 @@ export default function Kontak() {
   }, [settings, fetchSettings]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -40,11 +60,12 @@ export default function Kontak() {
       await api.post('/public/contact', form);
       setIsSuccess(true);
       setForm({ name: '', email: '', subject: 'Informasi Pendaftaran', message: '' });
-    } catch (err: any) {
-      const errors = err?.response?.data?.errors;
+    } catch (err: unknown) {
+      const responseErr = err as { response?: { data?: { errors?: Record<string, string[]> } } };
+      const errors = responseErr?.response?.data?.errors;
       if (errors) {
-        const firstError = Object.values(errors).flat()[0] as string;
-        setErrorMsg(firstError);
+        const firstError = Object.values(errors).flat()[0];
+        setErrorMsg(firstError || 'Gagal mengirim pesan.');
       } else {
         setErrorMsg('Gagal mengirim pesan. Silakan coba lagi.');
       }
@@ -53,232 +74,284 @@ export default function Kontak() {
     }
   };
 
-  if (settingsLoading || !settings) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[600px] gap-6 bg-white">
-        <Loader2 className="w-12 h-12 animate-spin text-primary" />
-        <p className="text-xs font-black uppercase tracking-[0.3em] text-gray-400">Menyambungkan Server...</p>
-      </div>
-    );
-  }
+  const contactAddress =
+    settings?.site_address && !SEEDED_PLACEHOLDER_ADDRESSES.includes(settings.site_address)
+      ? settings.site_address
+      : 'Jl. Raya Palengaan KM. 11';
+  const contactPhone =
+    settings?.contact_phone && !SEEDED_PLACEHOLDER_PHONES.includes(settings.contact_phone)
+      ? settings.contact_phone
+      : '+6281232060353';
+  const contactEmail =
+    settings?.contact_email && !SEEDED_PLACEHOLDER_EMAILS.includes(settings.contact_email)
+      ? settings.contact_email
+      : 'mediapanyeppen@gmail.com';
 
   return (
-    <div className="bg-white min-h-screen">
-      {/* Header Banner */}
-      <section className="bg-primary pt-24 md:pt-28 pb-12 md:pb-16 px-4 relative overflow-hidden text-center">
-        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>
-        <div className="max-w-7xl mx-auto relative z-10 py-4 md:py-0">
-            <div className="inline-block bg-secondary/20 border border-secondary/30 text-secondary px-6 py-2 rounded-full text-[10px] uppercase font-black tracking-[0.3em] mb-6">
-                Hubungi Kami
-            </div>
-            <h1 className="text-3xl md:text-5xl font-black text-white mb-6 tracking-tighter uppercase italic">Silaturahmi Online</h1>
-            <p className="text-white/60 max-w-2xl mx-auto text-sm md:text-lg font-medium leading-relaxed italic">
-                Punya pertanyaan atau ingin berkonsultasi mengenai pendaftaran? Tim kami siap melayani Anda dengan sepenuh hati.
-            </p>
-        </div>
-      </section>
+    <div className="bg-surface-canvas min-h-screen pb-section">
+      <EditorialPageHeader
+        eyebrow="Hubungi Kami"
+        title="Silaturahmi & Layanan Informasi"
+        subtitle="Punya pertanyaan mengenai pendaftaran santri baru atau layanan pesantren? Tim kami siap melayani Anda."
+        breadcrumbs={[{ label: 'Kontak' }]}
+      />
 
-      <div className="max-w-7xl mx-auto py-16 md:py-24 px-4 sm:px-6 lg:px-8">
-        <Breadcrumbs items={[{ label: 'Kontak Kami' }]} />
-        <div className="flex flex-col lg:flex-row gap-20 mt-10">
-          
-          {/* Contact Information */}
-          <div className="lg:w-1/3">
-             <div className="sticky top-32 space-y-12 flex flex-col items-center lg:items-start text-center lg:text-left">
-                <div className="border-l-0 lg:border-l-8 border-secondary lg:pl-6 flex flex-col items-center lg:items-start">
-                    <h2 className="text-3xl md:text-4xl font-black text-gray-900 uppercase tracking-tighter italic">Informasi Institusi</h2>
-                    <p className="text-gray-400 text-[10px] font-black uppercase tracking-widest mt-2 px-1 bg-gray-50 inline-block">Official Connect</p>
+      <section className="max-w-[1200px] mx-auto px-md sm:px-xl pt-2xl">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+          {/* Left Column: Contact Info */}
+          <div className="lg:col-span-5 lg:sticky lg:top-24 flex flex-col gap-md">
+            <BentoReveal>
+              <div className="flex flex-col gap-xs mb-sm">
+                <h2 className="font-headline text-[24px] leading-[30px] tracking-[-0.02em] font-semibold text-on-surface">
+                  Informasi Resmi
+                </h2>
+                <span className="font-label text-[12px] text-on-surface-muted">Sekretariat Pusat Pesantren</span>
+              </div>
+            </BentoReveal>
+
+            <BentoReveal delay={60}>
+              <BentoSpotlightCard className="rounded-xl bg-surface border border-outline-subtle p-lg shadow-[0_8px_24px_-12px_rgba(29,29,31,0.05)] flex items-center gap-md">
+                <div className="w-10 h-10 rounded-full bg-primary-tint border border-primary-border flex items-center justify-center text-primary shrink-0">
+                  <MapPin className="w-4 h-4" strokeWidth={1.5} />
                 </div>
-
-                <div className="space-y-8 w-full">
-                    <div className="flex flex-col lg:flex-row items-center lg:items-start gap-4 lg:gap-6 group">
-                        <div className="w-14 h-14 bg-gray-50 rounded-2xl flex items-center justify-center border border-gray-100 group-hover:bg-primary group-hover:text-white transition-all shadow-sm shrink-0">
-                            <MapPin className="w-6 h-6 text-primary group-hover:text-white" />
-                        </div>
-                        <div className="flex-1">
-                            <h3 className="font-black text-gray-900 text-xs uppercase tracking-widest mb-1">Alamat Kampus</h3>
-                            <p className="text-sm text-gray-500 leading-relaxed font-medium italic">
-                                {settings?.site_address || 'Jl. PP. Miftahul Ulum Bettet Pamekasan, Jawa Timur'}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex flex-col lg:flex-row items-center lg:items-start gap-4 lg:gap-6 group">
-                        <div className="w-14 h-14 bg-gray-50 rounded-2xl flex items-center justify-center border border-gray-100 group-hover:bg-primary group-hover:text-white transition-all shadow-sm shrink-0">
-                            <Phone className="w-6 h-6 text-primary group-hover:text-white" />
-                        </div>
-                        <div className="flex-1">
-                            <h3 className="font-black text-gray-900 text-xs uppercase tracking-widest mb-1">Telepon / WA</h3>
-                            <p className="text-sm font-bold text-gray-700 tracking-wider">
-                                {settings?.contact_phone || '081234567890'}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex flex-col lg:flex-row items-center lg:items-start gap-4 lg:gap-6 group">
-                        <div className="w-14 h-14 bg-gray-50 rounded-2xl flex items-center justify-center border border-gray-100 group-hover:bg-primary group-hover:text-white transition-all shadow-sm shrink-0">
-                            <Mail className="w-6 h-6 text-primary group-hover:text-white" />
-                        </div>
-                        <div className="flex-1">
-                            <h3 className="font-black text-gray-900 text-xs uppercase tracking-widest mb-1">Email Resmi</h3>
-                            <p className="text-sm font-bold text-gray-700">
-                                {settings?.contact_email || 'info@lembaga.ac.id'}
-                            </p>
-                        </div>
-                    </div>
+                <div>
+                  <span className="font-label text-[12px] text-on-surface-muted block">Alamat Pusat</span>
+                  <span className="font-title text-[15px] font-semibold text-on-surface">{contactAddress}</span>
                 </div>
+              </BentoSpotlightCard>
+            </BentoReveal>
 
-                {/* Social Media Links */}
-                <div className="pt-10 border-t border-gray-100">
-                    <h3 className="font-black text-gray-400 text-[10px] uppercase tracking-[0.2em] mb-6">Media Sosial Kami</h3>
-                    <div className="flex gap-4">
-                        {settings?.instagram_url && (
-                          <a href={settings.instagram_url} target="_blank" rel="noreferrer" className="w-10 h-10 bg-gray-50 hover:bg-secondary hover:text-black rounded-xl flex items-center justify-center transition-all border border-gray-100" title="Instagram">
-                            <Camera className="w-5 h-5" />
-                          </a>
-                        )}
-                        {settings?.facebook_url && (
-                          <a href={settings.facebook_url} target="_blank" rel="noreferrer" className="w-10 h-10 bg-gray-50 hover:bg-secondary hover:text-black rounded-xl flex items-center justify-center transition-all border border-gray-100" title="Facebook">
-                            <Mail className="w-5 h-5" />
-                          </a>
-                        )}
-                        {settings?.youtube_url && (
-                          <a href={settings.youtube_url} target="_blank" rel="noreferrer" className="w-10 h-10 bg-gray-50 hover:bg-secondary hover:text-black rounded-xl flex items-center justify-center transition-all border border-gray-100" title="YouTube">
-                            <Play className="w-5 h-5" />
-                          </a>
-                        )}
-                        {settings?.twitter_url && (
-                          <a href={settings.twitter_url} target="_blank" rel="noreferrer" className="w-10 h-10 bg-gray-50 hover:bg-secondary hover:text-black rounded-xl flex items-center justify-center transition-all border border-gray-100" title="Twitter">
-                            <Send className="w-5 h-5" />
-                          </a>
-                        )}
-                    </div>
+            <BentoReveal delay={110}>
+              <BentoSpotlightCard className="rounded-xl bg-surface border border-outline-subtle p-lg shadow-[0_8px_24px_-12px_rgba(29,29,31,0.05)] flex items-center gap-md">
+                <div className="w-10 h-10 rounded-full bg-primary-tint border border-primary-border flex items-center justify-center text-primary shrink-0">
+                  <Phone className="w-4 h-4" strokeWidth={1.5} />
                 </div>
-             </div>
+                <div>
+                  <span className="font-label text-[12px] text-on-surface-muted block">Telepon / WhatsApp</span>
+                  <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
+                    {contactPhone}
+                  </span>
+                </div>
+              </BentoSpotlightCard>
+            </BentoReveal>
+
+            <BentoReveal delay={160}>
+              <BentoSpotlightCard className="rounded-xl bg-surface border border-outline-subtle p-lg shadow-[0_8px_24px_-12px_rgba(29,29,31,0.05)] flex items-center gap-md">
+                <div className="w-10 h-10 rounded-full bg-primary-tint border border-primary-border flex items-center justify-center text-primary shrink-0">
+                  <Mail className="w-4 h-4" strokeWidth={1.5} />
+                </div>
+                <div className="min-w-0">
+                  <span className="font-label text-[12px] text-on-surface-muted block">Email Resmi</span>
+                  <span className="font-title text-[15px] font-semibold text-on-surface truncate block">
+                    {contactEmail}
+                  </span>
+                </div>
+              </BentoSpotlightCard>
+            </BentoReveal>
+
+            {(settings?.instagram_url || settings?.facebook_url || settings?.youtube_url || settings?.twitter_url) && (
+              <BentoReveal delay={200} className="pt-sm flex items-center gap-sm">
+                {settings?.facebook_url && (
+                  <a
+                    href={settings.facebook_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Website"
+                    className="w-9 h-9 rounded-full bg-surface border border-outline-subtle flex items-center justify-center text-on-surface-muted hover:text-primary transition-colors"
+                  >
+                    <Globe className="w-4 h-4" strokeWidth={1.5} />
+                  </a>
+                )}
+                {settings?.twitter_url && (
+                  <a
+                    href={settings.twitter_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Telegram"
+                    className="w-9 h-9 rounded-full bg-surface border border-outline-subtle flex items-center justify-center text-on-surface-muted hover:text-primary transition-colors"
+                  >
+                    <Send className="w-4 h-4" strokeWidth={1.5} />
+                  </a>
+                )}
+              </BentoReveal>
+            )}
           </div>
 
-          {/* Contact Form Wrapper */}
-          <div className="lg:w-2/3">
-             <div className="bg-white p-6 md:p-12 rounded-[40px] shadow-2xl shadow-black/5 border border-gray-100 relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 -translate-y-1/2 translate-x-1/2 rounded-full"></div>
-                
-                <div className="mb-12 relative z-10 text-center lg:text-left">
-                    <div className="inline-flex items-center gap-2 text-primary font-black text-xs uppercase tracking-widest mb-3">
-                        <MessageSquare className="w-4 h-4 text-secondary" /> Direct Message
-                    </div>
-                    <h2 className="text-3xl md:text-4xl font-black text-gray-900 tracking-tighter uppercase italic">Kirim Pesan Cepat</h2>
-                    <p className="text-gray-400 text-sm font-medium mt-2 max-w-sm lg:max-w-none italic">Pertanyaan Anda akan kami jawab maksimal dalam 24 jam kerja.</p>
+          {/* Right Column: Contact Form */}
+          <div className="lg:col-span-7">
+            <BentoReveal delay={80}>
+              <div className="rounded-2xl bg-surface border border-outline-subtle p-lg sm:p-2xl shadow-[0_12px_40px_-12px_rgba(29,29,31,0.06)]">
+                <div className="mb-xl">
+                  <span className="inline-flex items-center gap-xs font-label text-[12px] font-medium text-primary mb-xs">
+                    <MessageSquare className="w-3.5 h-3.5 text-champagne-gold" strokeWidth={1.5} />
+                    <span>Pesan Langsung</span>
+                  </span>
+                  <h2 className="font-headline text-[24px] sm:text-[28px] leading-[34px] tracking-[-0.02em] font-semibold text-on-surface">
+                    Kirim Pesan Cepat
+                  </h2>
+                  <p className="font-body text-[14px] text-on-surface-muted mt-xs">
+                    Pertanyaan Anda akan direspons oleh tim sekretariat maksimal dalam 24 jam kerja.
+                  </p>
                 </div>
-                
-                {isSuccess ? (
-                  <div className="py-20 flex flex-col items-center text-center space-y-6 animate-fade-in">
-                    <div className="w-24 h-24 bg-green-50 rounded-full flex items-center justify-center mb-4 ring-8 ring-green-100">
-                        <CheckCircle2 className="w-12 h-12 text-green-500" />
+
+                {settingsLoading ? (
+                  <div className="py-2xl flex items-center justify-center">
+                    <Loader2 className="w-7 h-7 animate-spin text-primary" />
+                  </div>
+                ) : isSuccess ? (
+                  <div className="py-2xl flex flex-col items-center text-center gap-md">
+                    <div className="w-16 h-16 rounded-full bg-primary-tint border border-primary-border flex items-center justify-center text-primary">
+                      <CheckCircle2 className="w-8 h-8" strokeWidth={1.5} />
                     </div>
-                    <h3 className="text-2xl font-black text-gray-900 uppercase italic">Pesan Terkirim!</h3>
-                    <p className="text-gray-500 font-medium max-w-sm">Jazakumullah khairan. Pesan Anda telah masuk ke sistem kami dan akan segera ditindaklanjuti oleh tim admin.</p>
+                    <h3 className="font-headline text-[22px] font-semibold text-on-surface">Pesan Terkirim</h3>
+                    <p className="font-body text-[14px] text-on-surface-muted max-w-sm">
+                      Jazakumullah khairan. Pesan Anda telah masuk dan akan segera ditindaklanjuti oleh admin.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setIsSuccess(false)}
+                      className="rounded-full bg-surface-subtle border border-outline px-lg py-2 font-label text-[13px] font-medium text-on-surface hover:bg-primary-tint hover:text-primary transition-colors"
+                    >
+                      Kirim Pesan Lainnya
+                    </button>
                   </div>
                 ) : (
-                  <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
-                    {/* Error Banner */}
+                  <form onSubmit={handleSubmit} className="space-y-lg">
                     {errorMsg && (
-                      <div className="flex items-center gap-3 bg-red-50 border border-red-100 text-red-600 rounded-2xl px-5 py-4">
-                        <AlertCircle className="w-5 h-5 shrink-0" />
-                        <p className="text-sm font-bold">{errorMsg}</p>
+                      <div className="flex items-center gap-sm rounded-xl bg-error/5 border border-error/20 text-error px-md py-sm font-body text-[13px]">
+                        <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                        <span>{errorMsg}</span>
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div>
-                           <label className="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-3 text-center lg:text-left lg:ml-1">Nama Lengkap</label>
-                           <input 
-                             required
-                             type="text"
-                             name="name"
-                             value={form.name}
-                             onChange={handleChange}
-                             className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-6 py-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all shadow-inner" 
-                             placeholder="Contoh: Ahmad Fauzi" 
-                           />
-                        </div>
-                        <div>
-                           <label className="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-3 text-center lg:text-left lg:ml-1">Email Aktif</label>
-                           <input 
-                             required
-                             type="email"
-                             name="email"
-                             value={form.email}
-                             onChange={handleChange}
-                             className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-6 py-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all shadow-inner" 
-                             placeholder="nama@email.com" 
-                           />
-                        </div>
-                    </div>
-                    <div>
-                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-3 text-center lg:text-left lg:ml-1">Perihal Pesan</label>
-                        <select
-                          name="subject"
-                          value={form.subject}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
+                      <div className="flex flex-col gap-xs">
+                        <label htmlFor="contact-name" className="font-label text-[12px] font-medium text-on-surface">
+                          Nama Lengkap
+                        </label>
+                        <input
+                          id="contact-name"
+                          required
+                          type="text"
+                          name="name"
+                          value={form.name}
                           onChange={handleChange}
-                          className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-6 py-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all appearance-none cursor-pointer"
-                        >
-                            <option>Informasi Pendaftaran</option>
-                            <option>Kemitraan & Donasi</option>
-                            <option>Keluhan & Saran</option>
-                            <option>Kerja Sama Media</option>
-                        </select>
+                          placeholder="Contoh: Ahmad Fauzi"
+                          className="w-full rounded-xl bg-surface-canvas border border-outline px-md py-3 text-[14px] text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-xs">
+                        <label htmlFor="contact-email" className="font-label text-[12px] font-medium text-on-surface">
+                          Email Aktif
+                        </label>
+                        <input
+                          id="contact-email"
+                          required
+                          type="email"
+                          name="email"
+                          value={form.email}
+                          onChange={handleChange}
+                          placeholder="nama@email.com"
+                          className="w-full rounded-xl bg-surface-canvas border border-outline px-md py-3 text-[14px] text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+                        />
+                      </div>
                     </div>
-                    <div>
-                       <label className="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-3 text-center lg:text-left lg:ml-1">Isi Pesan / Pertanyaan</label>
-                       <textarea 
-                         required
-                         name="message"
-                         value={form.message}
-                         onChange={handleChange}
-                         rows={5} 
-                         className="w-full bg-gray-50 border border-gray-100 rounded-3xl px-6 py-5 text-sm font-medium focus:outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all shadow-inner resize-none" 
-                         placeholder="Tuliskan pesan Anda secara lengkap di sini..."
-                       ></textarea>
+
+                    <div className="flex flex-col gap-xs">
+                      <label htmlFor="contact-subject" className="font-label text-[12px] font-medium text-on-surface">
+                        Perihal Pesan
+                      </label>
+                      <select
+                        id="contact-subject"
+                        name="subject"
+                        value={form.subject}
+                        onChange={handleChange}
+                        className="w-full rounded-xl bg-surface-canvas border border-outline px-md py-3 text-[14px] text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+                      >
+                        <option>Informasi Pendaftaran</option>
+                        <option>Kemitraan &amp; Donasi</option>
+                        <option>Keluhan &amp; Saran</option>
+                        <option>Kerja Sama Media</option>
+                      </select>
                     </div>
-                    <button 
-                      type="submit" 
+
+                    <div className="flex flex-col gap-xs">
+                      <label htmlFor="contact-message" className="font-label text-[12px] font-medium text-on-surface">
+                        Isi Pesan / Pertanyaan
+                      </label>
+                      <textarea
+                        id="contact-message"
+                        required
+                        name="message"
+                        value={form.message}
+                        onChange={handleChange}
+                        rows={5}
+                        placeholder="Tuliskan pesan Anda secara lengkap di sini..."
+                        className="w-full rounded-xl bg-surface-canvas border border-outline px-md py-3 text-[14px] text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors resize-none"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
                       disabled={isSubmitting}
-                      className="w-full bg-primary text-secondary font-black py-5 md:py-6 rounded-2xl text-[12px] md:text-[13px] uppercase tracking-[0.3em] hover:bg-primary-dark active:scale-[0.98] shadow-[0_20px_50px_rgba(11,92,59,0.3)] transition-all flex items-center justify-center gap-4 disabled:opacity-50 group"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-xs rounded-full bg-primary text-on-primary px-xl py-3 font-label text-[14px] font-medium hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-all disabled:opacity-50 active:scale-[0.98]"
                     >
-                        {isSubmitting ? (
-                          <Loader2 className="w-5 h-5 animate-spin" />
-                        ) : (
-                          <div className="flex items-center gap-3">
-                            {isSubmitting ? 'MENGIRIM PESAN...' : 'KIRIM PESAN SEKARANG'}
-                            <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-2" />
-                          </div>
-                        )}
+                      {isSubmitting ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <>
+                          <span>Kirim Pesan Sekarang</span>
+                          <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                        </>
+                      )}
                     </button>
                   </form>
                 )}
-             </div>
+              </div>
+            </BentoReveal>
           </div>
-
         </div>
-      </div>
-      
-      {/* Interactive Map Section */}
-      <section className="bg-white py-1 pt-0">
-          <div className="max-w-7xl mx-auto px-4 mb-24">
-            <div className="h-[450px] bg-gray-50 rounded-[50px] shadow-2xl shadow-black/5 border border-gray-100 overflow-hidden relative group">
-                {settings?.site_google_maps ? (
-                    <div 
-                        className="w-full h-full [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:border-0"
-                        dangerouslySetInnerHTML={{ __html: settings.site_google_maps }} 
-                    />
-                ) : (
-                    <div className="flex flex-col items-center justify-center h-full gap-4">
-                        <MapPin className="w-16 h-16 text-primary opacity-20" />
-                        <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Peta belum dikonfigurasi di Admin</span>
-                    </div>
-                )}
+
+        {/* Map Card */}
+        <BentoReveal delay={120} className="mt-2xl">
+          <div className="rounded-2xl overflow-hidden border border-outline-subtle bg-surface shadow-[0_12px_40px_-12px_rgba(29,29,31,0.06)]">
+            {settings?.site_google_maps ? (
+              <div
+                className="w-full h-[300px] sm:h-[380px] [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:border-0"
+                dangerouslySetInnerHTML={{ __html: settings.site_google_maps }}
+              />
+            ) : (
+              <img
+                src="/panyeppen-map.png"
+                alt="Peta lokasi Pondok Pesantren Miftahul Ulum Panyeppen"
+                loading="lazy"
+                className="w-full h-[280px] sm:h-[380px] object-cover block"
+              />
+            )}
+            <div className="p-lg bg-surface/90 backdrop-blur-xl border-t border-outline-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+              <div>
+                <h3 className="font-title text-[16px] font-semibold text-on-surface">
+                  Pon Pes Miftahul Ulum Panyeppen
+                </h3>
+                <p className="font-body text-[13px] text-on-surface-muted">
+                  Palengaan, Potoan Laok, Pamekasan, Jawa Timur 69362
+                </p>
+              </div>
+              <a
+                href={`https://maps.google.com/?q=${encodeURIComponent(
+                  'Pondok Pesantren Miftahul Ulum Panyeppen Palengaan Pamekasan'
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-xs rounded-full bg-surface-subtle border border-outline text-on-surface px-md py-xs font-label text-[13px] font-medium hover:bg-primary-tint hover:border-primary-border hover:text-primary w-fit transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Buka di Maps</span>
+              </a>
             </div>
           </div>
+        </BentoReveal>
       </section>
     </div>
   );

@@ -2,15 +2,50 @@
 @plugin "@tailwindcss/typography";
 
 @theme {
-  --color-primary: #0B5C3B;      /* Dark Green */
+  /* PP. Miftahul Ulum Panyeppen Editorial Design System Tokens */
+  --color-primary: #0B4F3C;
+  --color-on-primary: #FFFFFF;
+  --color-primary-hover: #003829;
   --color-primary-light: #167A53;
-  --color-primary-dark: #074229;  /* Footer darker green */
-  --color-secondary: #F4C41B;    /* Yellow Gold */
-  --color-accent: #E2AD07;
-  --color-dark-surface: #18181B; 
-  --color-light-surface: #FFFFFF; /* Pure white background */
-  
-  --font-sans: "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --color-primary-dark: #074229;
+  --color-primary-tint: #F4FFF8;
+  --color-on-primary-tint: #0B4F3C;
+  --color-primary-border: #DBE5DE;
+
+  --color-champagne-gold: #C5A047;
+  --color-gold-tint: #FFFBFF;
+  --color-secondary: #C5A047;
+  --color-accent: #C5A047;
+
+  --color-surface: #FFFFFF;
+  --color-on-surface: #1D1D1F;
+  --color-surface-canvas: #FBFBFD;
+  --color-surface-subtle: #F5F5F7;
+  --color-on-surface-muted: #6E6E73;
+  --color-outline: #E5E5EA;
+  --color-outline-subtle: #EFEFF4;
+
+  --color-dark-surface: #1D1D1F;
+  --color-light-surface: #FBFBFD;
+
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-headline: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-stat: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-label: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-title: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Design System Corner Radii */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+
+  /* Motion Timing */
+  --ease-state-change: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
 
   /* Custom Animations */
   @keyframes fade-in {
@@ -26,16 +61,103 @@
     to { transform: translate(-50%, 0); }
   }
 
-  --animate-fade-in: fade-in 0.3s ease-out;
+  --animate-fade-in: fade-in 0.3s var(--ease-surface-enter);
   --animate-slide-left: slide-left 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-slide-up: slide-up 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Design System Spacing Utilities (kept outside @theme so max-w-sm/md/xl/2xl stay intact) */
+@utility p-xs { padding: 4px; }
+@utility p-sm { padding: 8px; }
+@utility p-md { padding: 16px; }
+@utility p-lg { padding: 24px; }
+@utility p-xl { padding: 32px; }
+@utility p-2xl { padding: 48px; }
+
+@utility px-xs { padding-inline: 4px; }
+@utility px-sm { padding-inline: 8px; }
+@utility px-md { padding-inline: 16px; }
+@utility px-lg { padding-inline: 24px; }
+@utility px-xl { padding-inline: 32px; }
+
+@utility py-xs { padding-block: 4px; }
+@utility py-sm { padding-block: 8px; }
+@utility py-md { padding-block: 16px; }
+@utility py-lg { padding-block: 24px; }
+@utility py-xl { padding-block: 32px; }
+@utility py-2xl { padding-block: 48px; }
+@utility py-3xl { padding-block: 64px; }
+
+@utility pt-xs { padding-top: 4px; }
+@utility pt-sm { padding-top: 8px; }
+@utility pt-md { padding-top: 16px; }
+@utility pt-lg { padding-top: 24px; }
+@utility pt-xl { padding-top: 32px; }
+@utility pt-2xl { padding-top: 48px; }
+@utility pt-3xl { padding-top: 64px; }
+
+@utility pb-xs { padding-bottom: 4px; }
+@utility pb-sm { padding-bottom: 8px; }
+@utility pb-md { padding-bottom: 16px; }
+@utility pb-lg { padding-bottom: 24px; }
+@utility pb-xl { padding-bottom: 32px; }
+@utility pb-2xl { padding-bottom: 48px; }
+@utility pb-section { padding-bottom: 80px; }
+
+@utility pl-md { padding-left: 16px; }
+@utility pr-md { padding-right: 16px; }
+@utility pr-lg { padding-right: 24px; }
+
+@utility m-md { margin: 16px; }
+@utility mx-md { margin-inline: 16px; }
+@utility mt-xs { margin-top: 4px; }
+@utility mt-sm { margin-top: 8px; }
+@utility mt-xl { margin-top: 32px; }
+@utility mt-2xl { margin-top: 48px; }
+@utility -mt-2xl { margin-top: -48px; }
+@utility mb-xs { margin-bottom: 4px; }
+@utility mb-sm { margin-bottom: 8px; }
+@utility mb-md { margin-bottom: 16px; }
+@utility mb-lg { margin-bottom: 24px; }
+@utility mb-xl { margin-bottom: 32px; }
+
+@utility gap-xs { gap: 4px; }
+@utility gap-sm { gap: 8px; }
+@utility gap-md { gap: 16px; }
+@utility gap-lg { gap: 24px; }
+@utility gap-xl { gap: 32px; }
+@utility gap-y-lg { row-gap: 24px; }
+
+@utility space-y-xs {
+  & > :not(:last-child) { margin-bottom: 4px; }
+}
+@utility space-y-sm {
+  & > :not(:last-child) { margin-bottom: 8px; }
+}
+@utility space-y-md {
+  & > :not(:last-child) { margin-bottom: 16px; }
+}
+@utility space-y-lg {
+  & > :not(:last-child) { margin-bottom: 24px; }
+}
+@utility space-y-xl {
+  & > :not(:last-child) { margin-bottom: 32px; }
+}
+@utility space-y-2xl {
+  & > :not(:last-child) { margin-bottom: 48px; }
+}
+
 @layer base {
-  body {
-    @apply bg-light-surface text-gray-800 antialiased font-sans;
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-surface-canvas);
   }
-  
+
+  body {
+    @apply bg-surface-canvas text-on-surface antialiased font-sans;
+    overflow-x: clip;
+  }
+
   /* Premium Heritage List Styling */
   .prose ul, .prose ol {
     margin-top: 1.5rem !important;
@@ -49,12 +171,11 @@
     margin-bottom: 1.25rem !important;
     list-style: none !important;
     display: block !important;
-    font-size: 1.25rem; /* Exactly matching text-xl of Visi */
-    line-height: 1.5;
-    color: var(--color-gray-900);
-    font-weight: 700;
-    font-style: italic;
-    letter-spacing: -0.02em; /* Matching tracking-tight of Visi */
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--color-on-surface);
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
 
   /* Unordered List Diamond Marker */
@@ -62,13 +183,13 @@
     content: "";
     position: absolute;
     left: 0;
-    top: 0.55em; /* Precisely centered for text-xl */
-    width: 0.75rem;
-    height: 0.75rem;
-    background-color: var(--color-secondary);
-    border-radius: 1px;
+    top: 0.55em;
+    width: 0.65rem;
+    height: 0.65rem;
+    background-color: var(--color-champagne-gold);
+    border-radius: 2px;
     transform: rotate(45deg);
-    box-shadow: 0 0 10px rgba(244, 196, 27, 0.4);
+    box-shadow: 0 0 8px rgba(197, 160, 71, 0.3);
   }
 
   /* Ordered List Number Marker */
@@ -88,19 +209,18 @@
     width: 1.4rem;
     height: 1.4rem;
     background-color: var(--color-primary);
-    color: var(--color-secondary);
+    color: var(--color-on-primary);
     border-radius: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 0.7rem;
-    font-weight: 900;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    font-weight: 600;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.08);
   }
 
-  /* Typography refinement for prose */
   .prose {
-    color: #374151 !important; /* Darker text */
+    color: #374151 !important;
     max-width: none !important;
   }
 
@@ -118,6 +238,10 @@
 }
 
 @layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
   .clip-path-slant-up {
     clip-path: polygon(0 100%, 100% 0, 100% 100%);
   }
@@ -130,5 +254,16 @@
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

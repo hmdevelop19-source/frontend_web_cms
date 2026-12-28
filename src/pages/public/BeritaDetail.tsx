@@ -1,18 +1,28 @@
-import { Calendar, User, Share2, BookOpen, Clock, Play, ArrowRight } from 'lucide-react';
-import Breadcrumbs from '../../components/Breadcrumbs';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useEffect } from 'react';
+import { ArrowRight, Calendar, Check, Clock, Play, Share2, User, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import Breadcrumbs from '../../components/Breadcrumbs';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
 import SEO from '../../components/SEO';
 import Skeleton from '../../components/ui/Skeleton';
-import type { Post, PaginatedResponse } from '../../types';
-import { useSettingsStore } from '../../store/settingsStore';
+import EditorialCover from '../../components/ui/EditorialCover';
+import { BentoReveal } from '../../components/motion/ScrollEffects';
+import { formatHijriArabic, gregorianToHijri, type HijriCalendarApiResponse } from '../../lib/hijriCalendar';
+import type { HomeData, PaginatedResponse, Post } from '../../types';
+
+const getYouTubeID = (url: string): string | null => {
+  if (!url) return null;
+  const regExp = /^.*(?:youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+  const match = url.match(regExp);
+  return match && match[1].length === 11 ? match[1] : null;
+};
 
 export default function BeritaDetail() {
   const { slug } = useParams();
-  const { settings } = useSettingsStore();
+  const [copied, setCopied] = useState(false);
+  const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
 
   const { data: post, isLoading: isPostLoading, isError, refetch } = useQuery<Post>({
     queryKey: ['public-post', slug],
@@ -32,7 +42,7 @@ export default function BeritaDetail() {
     enabled: !!post?.id,
   });
 
-  const { data: homeData } = useQuery<any>({
+  const { data: homeData } = useQuery<HomeData>({
     queryKey: ['home-data-sidebar'],
     queryFn: async () => {
       const response = await api.get('/public/home');
@@ -40,46 +50,61 @@ export default function BeritaDetail() {
     },
   });
 
+  const { data: hijriCalendarData } = useQuery<HijriCalendarApiResponse>({
+    queryKey: ['public-hijri-calendar'],
+    queryFn: async () => {
+      const response = await api.get('/public/hijri-calendar');
+      return response.data;
+    },
+    staleTime: 6 * 60 * 60 * 1000,
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [slug]);
 
-  const isLoading = isPostLoading;
-  const relatedPosts = (relatedPostsData?.data || [])
-    .filter((p) => p.id !== post?.id)
-    .slice(0, 3);
+  const relatedPosts = (relatedPostsData?.data || []).filter((p) => p.id !== post?.id).slice(0, 3);
 
   if (isError) {
     return (
-      <div className="max-w-7xl mx-auto py-40 px-4 text-center">
-          <div className="bg-red-50 text-red-500 p-12 rounded-[40px] border border-red-100 max-w-2xl mx-auto shadow-2xl shadow-red-50">
-             <h1 className="text-3xl font-black uppercase tracking-tighter mb-4">Gagal Menghubungkan</h1>
-             <p className="text-red-500/70 font-bold mb-10 italic leading-relaxed">Maaf, kami tidak dapat memuat konten berita saat ini. Pastikan koneksi internet Anda stabil atau coba beberapa saat lagi.</p>
-             <div className="flex justify-center gap-4">
-                <button onClick={() => refetch()} className="bg-red-500 text-white px-10 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl active:scale-95">Klik Muat Ulang</button>
-                <Link to="/publikasi" className="bg-white border border-red-200 text-red-500 px-10 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest active:scale-95">HALAMAN PUBLIKASI</Link>
-             </div>
-          </div>
+      <div className="min-h-[65vh] bg-surface-canvas flex flex-col items-center justify-center text-center px-md py-3xl">
+        <h1 className="font-headline text-[28px] font-semibold text-on-surface mb-xs">Gagal Menghubungkan</h1>
+        <p className="font-body text-[15px] text-on-surface-muted max-w-md mb-lg">
+          Maaf, kami tidak dapat memuat konten berita saat ini.
+        </p>
+        <div className="flex flex-wrap justify-center gap-sm">
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="rounded-full bg-primary text-on-primary px-xl py-2.5 font-label text-[14px] font-medium hover:bg-primary-hover transition-colors"
+          >
+            Muat Ulang
+          </button>
+          <Link
+            to="/publikasi"
+            className="rounded-full bg-surface border border-outline text-on-surface px-xl py-2.5 font-label text-[14px] font-medium hover:bg-surface-subtle transition-colors"
+          >
+            Publikasi
+          </Link>
+        </div>
       </div>
     );
   }
 
-  if (isLoading) {
+  if (isPostLoading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-20 bg-white">
-        <div className="flex flex-col lg:flex-row gap-16">
-          <div className="lg:w-2/3 space-y-8">
-            <Skeleton width="150px" height="24px" className="rounded-lg" />
-            <Skeleton height="400px" className="rounded-3xl w-full" />
-            <div className="space-y-4">
-              <Skeleton height="32px" width="80%" />
-              <Skeleton height="20px" />
-              <Skeleton height="20px" />
-              <Skeleton height="20px" width="60%" />
-            </div>
+      <div className="max-w-[1200px] mx-auto px-md sm:px-xl py-2xl bg-surface-canvas">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl">
+          <div className="lg:col-span-8 flex flex-col gap-lg">
+            <Skeleton width="220px" height="18px" />
+            <Skeleton width="130px" height="28px" className="rounded-full" />
+            <Skeleton height="380px" className="rounded-2xl" />
+            <Skeleton height="42px" width="85%" />
+            <Skeleton height="260px" className="rounded-xl" />
           </div>
-          <div className="lg:w-1/3 space-y-8">
-            <Skeleton height="300px" className="rounded-3xl" />
+          <div className="lg:col-span-4 flex flex-col gap-xl">
+            <Skeleton height="340px" className="rounded-xl" />
+            <Skeleton height="260px" className="rounded-xl" />
           </div>
         </div>
       </div>
@@ -87,189 +112,321 @@ export default function BeritaDetail() {
   }
 
   if (!post) {
-      return (
-          <div className="max-w-7xl mx-auto py-40 px-4 text-center">
-              <h1 className="text-4xl font-black text-gray-200 uppercase tracking-tighter mb-4">404 NOT FOUND</h1>
-              <p className="text-gray-500 font-bold mb-8">Berita yang Anda cari tidak ditemukan atau telah dihapus.</p>
-              <Link to="/publikasi" className="bg-primary text-white px-8 py-3 rounded-xl font-bold uppercase text-xs tracking-widest shadow-xl">Kembali ke Publikasi</Link>
-          </div>
-      );
+    return (
+      <div className="min-h-[65vh] bg-surface-canvas flex flex-col items-center justify-center text-center px-md py-3xl">
+        <h1 className="font-headline text-[28px] font-semibold text-on-surface mb-xs">Berita Tidak Ditemukan</h1>
+        <p className="font-body text-[15px] text-on-surface-muted mb-lg">
+          Artikel yang Anda cari mungkin sudah dipindahkan atau dihapus.
+        </p>
+        <Link
+          to="/publikasi"
+          className="rounded-full bg-primary text-on-primary px-xl py-2.5 font-label text-[14px] font-medium hover:bg-primary-hover transition-colors"
+        >
+          Kembali ke Publikasi
+        </Link>
+      </div>
+    );
   }
 
-  const articleSchema = post ? {
-    "@context": "https://schema.org",
-    "@type": "NewsArticle",
-    "headline": post.title,
-    "image": [post.cover_image ? getImageUrl(post.cover_image) : ""],
-    "datePublished": post.created_at,
-    "dateModified": post.updated_at,
-    "author": [{
-        "@type": "Person",
-        "name": post.user?.name || "Redaksi",
-        "url": window.location.origin
-      }]
-  } : undefined;
-
-  const finalCoverImage = post.cover_image_obj 
+  const finalCoverImage = post.cover_image_obj
     ? getImageUrl(post.cover_image_obj.file_path)
-    : (post.cover_image ? getImageUrl(post.cover_image) : null);
+    : post.cover_image
+    ? getImageUrl(post.cover_image)
+    : null;
+
+  const postDateIso = (post.published_at || post.created_at || '').slice(0, 10);
+  const postHijri = postDateIso ? gregorianToHijri(postDateIso, hijriCalendarData?.taqwim) : null;
+
+  const wordCount = (post.content || '').replace(/<[^>]+>/g, '').trim().split(/\s+/).filter(Boolean).length;
+  const readMinutes = Math.max(1, Math.ceil(wordCount / 180));
+
+  const articleSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: post.title,
+    image: [finalCoverImage || `${window.location.origin}/hero-panyeppen.jpg`],
+    datePublished: post.created_at,
+    dateModified: post.updated_at,
+    author: [
+      {
+        '@type': 'Person',
+        name: post.user?.name || 'Redaksi',
+        url: window.location.origin,
+      },
+    ],
+  };
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(window.location.href);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const video = homeData?.featured_video;
+  const rawVideoUrl = video?.youtube_url || video?.video_url || '';
+  const rawVideoId = getYouTubeID(rawVideoUrl);
+  const videoId = rawVideoId && rawVideoId !== 'dQw4w9WgXcQ' ? rawVideoId : null;
+  const videoUrl = videoId ? rawVideoUrl : '';
 
   return (
-    <div className="bg-white min-h-screen">
-      <SEO 
+    <div className="bg-surface-canvas min-h-screen pb-section">
+      <SEO
         title={post.meta_title || post.title}
         description={post.meta_description || post.excerpt || post.content?.replace(/<[^>]+>/g, '').slice(0, 160)}
         image={finalCoverImage || undefined}
         type="article"
         structuredData={articleSchema}
       />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="flex flex-col lg:flex-row gap-16">
-          
-          {/* Main Content */}
-          <article className="lg:w-2/3">
-            <Breadcrumbs items={[
-                { label: 'Publikasi', path: '/publikasi' },
-                { label: post?.title || 'Detail Berita' }
-            ]} />
-            
-            <div className="mb-12 mt-8">
-               <div className="flex items-center gap-3 mb-8">
-                <span className="bg-secondary text-black text-[10px] font-black px-4 py-1.5 rounded-lg shadow-lg shadow-secondary/20 uppercase tracking-widest">
-                    {post.category?.name || 'Warta'}
+
+      <div className="max-w-[1200px] w-full mx-auto px-md sm:px-xl py-xl sm:py-2xl">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+          {/* Left Column (~66%): Breadcrumb, Badge, Photo, Metadata, Title, Body Card */}
+          <article className="lg:col-span-8 flex flex-col gap-lg">
+            <Breadcrumbs
+              items={[{ label: 'Publikasi', path: '/publikasi' }, { label: post.title }]}
+              className="!mb-0"
+            />
+
+            {/* Category Badge */}
+            <div>
+              <span
+                role="status"
+                className="inline-flex items-center gap-xs rounded-full bg-primary-tint border border-primary-border text-on-primary-tint px-md py-xs font-label text-[13px] font-medium"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true" />
+                <span>{post.category?.name || 'News Pesantren'}</span>
+              </span>
+            </div>
+
+            {/* Featured Editorial Photo */}
+            <BentoReveal>
+              <div className="rounded-2xl overflow-hidden border border-outline-subtle shadow-[0_20px_50px_-15px_rgba(29,29,31,0.10)] bg-surface-subtle">
+                <img
+                  src={finalCoverImage || '/hero-panyeppen.jpg'}
+                  alt={post.title}
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.src.endsWith('/hero-panyeppen.jpg')) {
+                      img.src = '/hero-panyeppen.jpg';
+                    }
+                  }}
+                  className="w-full h-[240px] sm:h-[380px] object-cover block"
+                />
+              </div>
+            </BentoReveal>
+
+            {/* Metadata Row */}
+            <div className="flex flex-wrap items-center gap-md sm:gap-lg text-on-surface-muted pt-xs">
+              <div className="inline-flex items-center gap-xs">
+                <Calendar className="w-4 h-4 text-champagne-gold" strokeWidth={1.5} aria-hidden="true" />
+                <span className="font-label text-[12px] font-medium tabular-nums">
+                  {new Date(post.published_at || post.created_at).toLocaleDateString('id-ID', {
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
                 </span>
-                <div className="h-px bg-gray-100 flex-1"></div>
-               </div>
+                {postHijri && (
+                  <span
+                    dir="rtl"
+                    lang="ar"
+                    style={{ fontFamily: '"Noto Naskh Arabic", "Inter", sans-serif' }}
+                    className="text-[12px] text-primary font-medium ml-1"
+                  >
+                    · {formatHijriArabic(postHijri)}
+                  </span>
+                )}
+              </div>
 
-               {finalCoverImage && (
-                   <div className="w-full aspect-[16/9] bg-gray-50 rounded-3xl mb-12 overflow-hidden relative shadow-2xl shadow-black/5 ring-1 ring-gray-100">
-                      <img src={finalCoverImage} alt={post.title} loading="lazy" className="w-full h-full object-cover" />
-                   </div>
-               )}
+              <div className="inline-flex items-center gap-xs">
+                <User className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                <span className="font-label text-[12px] font-medium">{post.user?.name || 'Super Administrator'}</span>
+              </div>
 
-               <div className="flex flex-wrap items-center gap-8 text-[10px] font-black text-gray-400 uppercase tracking-widest mb-6 px-1">
-                  <div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-secondary/60" /> {new Date(post.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</div>
-                  <div className="flex items-center gap-2"><User className="w-4 h-4 text-secondary/60" /> {post.user?.name || 'Redaksi'}</div>
-                  <div className="flex items-center gap-2"><Clock className="w-4 h-4 text-secondary/60" /> 5 Menit Baca</div>
-               </div>
-               
-               <h1 className="text-2xl md:text-4xl font-black text-gray-900 leading-tight mb-12 tracking-tighter uppercase">
-                 {post.title}
-               </h1>
+              <div className="inline-flex items-center gap-xs">
+                <Clock className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                <span className="font-label text-[12px] font-medium tabular-nums">{readMinutes} Menit Baca</span>
+              </div>
+            </div>
 
-               <div className="prose prose-lg prose-green max-w-none text-gray-700 leading-relaxed font-medium">
+            {/* Article Title */}
+            <h1 className="font-headline text-[28px] leading-[34px] md:text-[36px] md:leading-[42px] tracking-[-0.025em] font-semibold text-on-surface text-balance">
+              {post.title}
+            </h1>
+
+            {/* Article Body Surface Card */}
+            <BentoReveal>
+              <div className="rounded-xl bg-surface border border-outline-subtle p-lg sm:p-xl shadow-[0_12px_40px_-12px_rgba(29,29,31,0.05)] flex flex-col gap-xl">
+                <div className="prose prose-lg max-w-prose text-on-surface font-body text-[16px] sm:text-[18px] leading-[28px] tracking-[-0.005em]">
                   <div dangerouslySetInnerHTML={{ __html: post.content }} className="rich-text-content" />
-               </div>
+                </div>
 
-               {/* Share Button */}
-               <div className="mt-20 p-8 bg-gray-50 rounded-3xl border border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-primary rounded-2xl flex items-center justify-center text-secondary shadow-lg">
-                        <Share2 className="w-5 h-5" />
+                {/* Share Footer */}
+                <div className="pt-lg border-t border-outline-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+                  <div className="flex items-center gap-md">
+                    <div className="w-10 h-10 rounded-full bg-primary-tint border border-primary-border flex items-center justify-center text-primary shrink-0">
+                      <Share2 className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                     </div>
-                    <div>
-                        <span className="font-black text-gray-900 block text-sm uppercase tracking-tighter">Bagikan Artikel</span>
-                        <span className="text-xs text-gray-400 font-medium italic">Sebarkan manfaat seluas-luasnya</span>
+                    <div className="flex flex-col">
+                      <span className="font-title text-[17px] leading-[24px] tracking-[-0.01em] font-semibold text-on-surface">
+                        Bagikan Artikel
+                      </span>
+                      <span className="font-body text-[13px] leading-[19px] text-on-surface-muted">
+                        Sebarkan informasi ini kepada wali santri &amp; alumni
+                      </span>
                     </div>
                   </div>
-                  <button 
-                    onClick={() => { navigator.clipboard.writeText(window.location.href); alert('Tautan disalin!'); }}
-                    className="flex items-center gap-2 px-8 py-3 bg-white hover:bg-primary hover:text-white border border-gray-200 text-gray-600 rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-sm active:scale-95"
+
+                  <button
+                    type="button"
+                    onClick={handleCopyLink}
+                    className="inline-flex items-center justify-center gap-xs rounded-full bg-surface-subtle border border-outline text-on-surface px-lg py-sm font-label text-[13px] font-medium hover:bg-primary-tint hover:text-primary hover:border-primary-border transition-colors duration-150 shrink-0"
                   >
-                     Salin Tautan
+                    {copied ? <Check className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} /> : null}
+                    <span>{copied ? 'Tautan Disalin' : 'Salin Tautan'}</span>
                   </button>
-               </div>
-            </div>
+                </div>
+              </div>
+            </BentoReveal>
           </article>
 
-          {/* Sidebar */}
-          <aside className="lg:w-1/3">
-             <div className="sticky top-32 space-y-12">
-                <div className="bg-white rounded-3xl p-10 shadow-2xl shadow-black/5 border border-gray-100">
-                    <h3 className="font-black text-gray-900 mb-8 border-l-8 border-secondary pl-4 text-sm uppercase tracking-widest">Eksplorasi Lainnya</h3>
-                    
-                    <div className="space-y-8">
-                    {relatedPosts.map((item) => (
-                        <Link to={`/berita/${item.slug}`} key={item.id} className="flex gap-5 group items-start">
-                             <div className="w-20 h-20 shrink-0 bg-gray-50 rounded-2xl overflow-hidden group-hover:shadow-xl transition-all border border-gray-100 relative">
-                                {item.cover_image_obj ? (
-                                    <img src={getImageUrl(item.cover_image_obj.file_path)} alt={item.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                                ) : item.cover_image ? (
-                                    <img src={getImageUrl(item.cover_image)} alt={item.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                                ) : (
-                                    <div className="absolute inset-0 flex items-center justify-center text-primary/10"><BookOpen className="w-8 h-8" /></div>
-                                )}
-                             </div>
-                            <div className="flex-1">
-                                <h4 className="font-bold text-sm text-gray-900 leading-snug group-hover:text-primary transition-colors line-clamp-3">
-                                    {item.title}
-                                </h4>
-                                <span className="text-[10px] font-black text-gray-300 mt-2 block flex items-center gap-2 uppercase tracking-widest">
-                                    <Calendar className="w-3 h-3 text-secondary/50" /> {new Date(item.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })}
-                                </span>
-                            </div>
-                        </Link>
-                    ))}
-                    </div>
-                    
-                    <Link to="/publikasi" className="mt-12 w-full flex items-center justify-center py-4 bg-gray-50 hover:bg-primary hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all text-gray-400">
-                        LIHAT SEMUA BERITA &rarr;
-                    </Link>
-                </div>
+          {/* Right Column (~34%): Eksplorasi Lainnya & Sinema Pesantren */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-xl">
+            {/* Eksplorasi Lainnya Card */}
+            <BentoReveal delay={60}>
+              <section className="rounded-xl bg-surface border border-outline-subtle p-lg shadow-[0_12px_40px_-12px_rgba(29,29,31,0.06)] flex flex-col gap-lg">
+                <h2 className="font-headline text-[20px] leading-[28px] tracking-[-0.015em] font-semibold text-on-surface">
+                  Eksplorasi Lainnya
+                </h2>
 
-                {/* Sinema Pesantren Section */}
-                <div className="bg-primary-dark rounded-3xl p-10 text-white relative overflow-hidden shadow-2xl shadow-primary/40 group">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-secondary/10 -translate-y-1/2 translate-x-1/2 rounded-full blur-2xl"></div>
-                    <h4 className="text-lg font-black tracking-tighter mb-6 leading-tight relative z-10 uppercase italic">Sinema <span className="text-secondary">Pesantren</span></h4>
-                    
-                    <div className="relative z-10">
-                        <div className="aspect-video bg-gray-900 rounded-2xl mb-6 relative flex items-center justify-center overflow-hidden border border-white/10 shadow-inner group/vid">
-                            {homeData?.featured_video ? (
-                                <>
-                                    <img 
-                                        src={`https://img.youtube.com/vi/${(homeData.featured_video.youtube_url || homeData.featured_video.video_url || '').split('v=')[1]?.split('&')[0] || ''}/maxresdefault.jpg`} 
-                                        alt="Video cover" 
-                                        className="absolute inset-0 w-full h-full object-cover opacity-50 group-hover/vid:opacity-70 group-hover/vid:scale-110 transition-all duration-700" 
-                                    />
-                                    <a href={homeData.featured_video.youtube_url || homeData.featured_video.video_url} target="_blank" rel="noreferrer" className="w-14 h-14 bg-secondary rounded-full flex items-center justify-center z-10 text-primary shadow-2xl hover:scale-110 active:scale-95 transition-all outline outline-8 outline-secondary/10">
-                                        <Play className="w-6 h-6 ml-1 fill-primary" />
-                                    </a>
-                                </>
-                            ) : (
-                                <div className="text-white/20"><Play className="w-10 h-10" /></div>
-                            )}
-                        </div>
-                        <h5 className="font-bold text-sm mb-2 leading-tight uppercase italic line-clamp-1">{homeData?.featured_video?.title || 'Dokumentasi Video'}</h5>
-                        <p className="text-[10px] text-gray-400 font-medium leading-relaxed italic line-clamp-2">{homeData?.featured_video?.description || 'Tonton cuplikan kegiatan eksklusif kami.'}</p>
-                </div>
-            </div>
+                <div className="flex flex-col gap-md">
+                  {relatedPosts.map((item, idx) => {
+                    const thumb = item.cover_image_obj?.file_path || item.cover_image;
+                    return (
+                      <Link
+                        to={`/berita/${item.slug}`}
+                        key={item.id}
+                        className="group flex items-start gap-md p-xs rounded-md hover:bg-surface-subtle/60 transition-colors duration-150"
+                      >
+                        {thumb ? (
+                          <img
+                            src={getImageUrl(thumb)}
+                            alt={item.title}
+                            loading="lazy"
+                            className="w-14 h-14 rounded-md object-cover shrink-0 bg-surface-subtle"
+                          />
+                        ) : (
+                          <EditorialCover compact variant={idx} className="w-14 h-14 rounded-md shrink-0" />
+                        )}
 
-                {/* Dynamic Sidebar Banner */}
-                {settings?.sidebar_banner_image && (
-                    <div className="bg-secondary rounded-[2.5rem] p-8 md:p-10 relative overflow-hidden group shadow-2xl shadow-secondary/20">
-                        <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                        <div className="relative z-10 text-left">
-                            <span className="inline-block bg-primary text-white text-[8px] font-black px-4 py-1.5 rounded-full uppercase tracking-[0.2em] mb-6 shadow-lg shadow-primary/10">
-                                {settings.sidebar_banner_label || 'Pendaftaran'}
+                        <div className="flex flex-col gap-xs min-w-0">
+                          <h3 className="font-label text-[13px] leading-[18px] font-medium text-on-surface group-hover:text-primary transition-colors duration-150 line-clamp-2">
+                            {item.title}
+                          </h3>
+                          <div className="inline-flex items-center gap-xs text-on-surface-muted">
+                            <Calendar className="w-3.5 h-3.5 text-champagne-gold" strokeWidth={1.5} aria-hidden="true" />
+                            <span className="font-label text-[12px] font-medium tabular-nums">
+                              {new Date(item.created_at).toLocaleDateString('id-ID', {
+                                day: '2-digit',
+                                month: 'short',
+                              })}
                             </span>
-                            <h4 className="text-primary font-black text-xl md:text-2xl mb-8 leading-tight uppercase italic tracking-tighter">
-                                {settings.sidebar_banner_title || 'Mari bergabung bersama kami'}
-                            </h4>
-                            <div className="rounded-3xl overflow-hidden mb-8 shadow-2xl shadow-primary/10 border-4 border-white/50">
-                                <img src={getImageUrl(settings.sidebar_banner_image)} alt="Banner" className="w-full aspect-square object-cover group-hover:scale-110 transition-transform duration-700" />
-                            </div>
-                            <Link to="/contact" className="w-full py-5 bg-primary text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-primary-dark transition-all shadow-xl shadow-primary/20 group/btn">
-                                HUBUNGI KAMI 
-                                <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-2 transition-transform" />
-                            </Link>
+                          </div>
                         </div>
-                    </div>
-                )}
-             </div>
-          </aside>
+                      </Link>
+                    );
+                  })}
+                </div>
 
+                <Link
+                  to="/publikasi"
+                  className="w-full inline-flex items-center justify-center gap-xs rounded-full bg-surface-subtle border border-outline text-on-surface px-lg py-sm font-label text-[13px] font-medium hover:bg-primary-tint hover:text-primary hover:border-primary-border transition-colors duration-150"
+                >
+                  <span>Lihat Semua Berita</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                </Link>
+              </section>
+            </BentoReveal>
+
+            {/* Sinema Pesantren Card */}
+            <BentoReveal delay={120}>
+              <section className="rounded-xl bg-surface border border-outline-subtle p-lg shadow-[0_12px_40px_-12px_rgba(29,29,31,0.06)] flex flex-col gap-md">
+                <span className="font-label text-[13px] font-medium text-primary">Sinema Pesantren</span>
+
+                <div className="relative rounded-md overflow-hidden bg-surface-subtle h-44">
+                  {videoId ? (
+                    <img
+                      src={`https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`}
+                      alt={video?.title || 'Sinema Pesantren'}
+                      loading="lazy"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
+                      }}
+                      className="w-full h-full object-cover block"
+                    />
+                  ) : (
+                    <img
+                      src="/hero-panyeppen.jpg"
+                      alt="Sinema Pesantren"
+                      className="w-full h-full object-cover block"
+                    />
+                  )}
+                  {videoUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveVideoUrl(videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1` : videoUrl)
+                      }
+                      aria-label={`Putar video ${video?.title || 'Sinema Pesantren'}`}
+                      className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-surface/90 backdrop-blur-md border border-outline-subtle text-primary flex items-center justify-center shadow-[0_8px_24px_-4px_rgba(29,29,31,0.18)] hover:bg-surface transition-colors duration-150"
+                    >
+                      <Play className="w-5 h-5 ml-0.5" strokeWidth={1.5} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-xs">
+                  <h3 className="font-title text-[17px] leading-[24px] tracking-[-0.01em] font-semibold text-on-surface">
+                    {video?.title || 'Dokumentasi Video Pesantren'}
+                  </h3>
+                  <p className="font-body text-[13px] leading-[19px] text-on-surface-muted text-pretty">
+                    {video?.description || 'Cuplikan kegiatan dan kajian resmi PP. Miftahul Ulum Panyeppen.'}
+                  </p>
+                </div>
+              </section>
+            </BentoReveal>
+          </aside>
         </div>
       </div>
+
+      {/* Video Lightbox Modal */}
+      {activeVideoUrl && (
+        <div
+          className="fixed inset-0 z-[100] bg-on-surface/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+          onClick={() => setActiveVideoUrl(null)}
+        >
+          <div
+            className="relative w-full max-w-4xl aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setActiveVideoUrl(null)}
+              aria-label="Tutup video"
+              className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-surface/90 text-on-surface flex items-center justify-center hover:bg-surface transition-colors"
+            >
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+            <iframe
+              src={activeVideoUrl}
+              title={video?.title || 'Sinema Pesantren'}
+              allow="autoplay; encrypted-media; picture-in-picture"
+              allowFullScreen
+              className="w-full h-full border-0"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
