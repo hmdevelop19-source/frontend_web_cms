@@ -344,6 +344,16 @@
   .thursina-underline-input::placeholder {
     color: #8A9490;
   }
+
+  /* Lightweight GPU-only aerial slow drift for hero photo fallback (0 JS cost) */
+  @keyframes heroAerialDrift {
+    0% { transform: scale(1) translate3d(0, 0, 0); }
+    100% { transform: scale(1.07) translate3d(0, -1%, 0); }
+  }
+  .hero-aerial-drift {
+    animation: heroAerialDrift 22s ease-in-out infinite alternate;
+    will-change: transform;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

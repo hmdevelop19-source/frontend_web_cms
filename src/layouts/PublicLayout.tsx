@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import api from '../lib/api';
 import type { Menu } from '../types';
 import ErrorBoundary from '../components/ErrorBoundary';
+import MagicCursor from '../components/motion/MagicCursor';
 
 const DEFAULT_PUBLIC_MENUS: Menu[] = [
   {
@@ -284,6 +285,7 @@ export default function PublicLayout() {
 
   return (
     <div className="flex flex-col min-h-screen font-body bg-surface text-on-surface">
+      <MagicCursor />
       {/* 1. Unified Transparent-Over-Hero -> Solid Deep Emerald Sticky Navbar */}
       <header
         className={`z-50 transition-all duration-300 ${
