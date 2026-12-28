@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -102,6 +102,9 @@ export default function Home() {
   const { settings } = useSettingsStore();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
+  const [shouldLoadAmbientVideo, setShouldLoadAmbientVideo] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
+  const heroVideoRef = useRef<HTMLVideoElement>(null);
 
   // Quick Contact Form state (synced directly to /api/public/contact)
   const [contactForm, setContactForm] = useState({
@@ -293,6 +296,40 @@ export default function Home() {
   const rawVideoId = getYouTubeID(rawVideoUrl);
   const videoId = rawVideoId && rawVideoId !== 'dQw4w9WgXcQ' ? rawVideoId : null;
   const videoUrl = rawVideoId === 'dQw4w9WgXcQ' ? '' : rawVideoUrl;
+  const isDirectVideoFile = Boolean(videoUrl && /\.(mp4|webm|ogg)(\?|$)/i.test(videoUrl));
+  const modalVideoEmbedUrl = videoId
+    ? `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`
+    : videoUrl;
+
+  // Defer ambient MP4 video hydration after initial paint & respect data-saver/viewport visibility
+  useEffect(() => {
+    if (!isDirectVideoFile || typeof window === 'undefined') return;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (conn?.saveData || reduced) return;
+
+    const timer = window.setTimeout(() => setShouldLoadAmbientVideo(true), 600);
+    return () => window.clearTimeout(timer);
+  }, [isDirectVideoFile]);
+
+  useEffect(() => {
+    const el = heroRef.current;
+    const vid = heroVideoRef.current;
+    if (!el || !vid || !shouldLoadAmbientVideo) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          vid.play().catch(() => {});
+        } else {
+          vid.pause();
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldLoadAmbientVideo]);
 
   const philosophyCards = [
     {
@@ -345,20 +382,48 @@ export default function Home() {
         structuredData={organizationSchema}
       />
 
-      {/* 1. Inset Rounded Full-Bleed Hero Banner (Thursina-Inspired) */}
+      {/* 1. Inset Rounded Full-Bleed Hero Banner (Thursina-Inspired Video & Cursor Showcase) */}
       <div id="beranda" className="px-3 sm:px-6 pt-3 sm:pt-5 bg-surface">
-        <section className="relative rounded-[26px] sm:rounded-[36px] overflow-hidden min-h-[540px] sm:min-h-[600px] lg:min-h-[660px] flex items-center justify-center bg-[#073A2C] shadow-[0_28px_70px_-24px_rgba(11,79,60,0.45)] group">
+        <section
+          ref={heroRef}
+          data-cursor={modalVideoEmbedUrl ? 'play' : undefined}
+          onClick={() => {
+            if (modalVideoEmbedUrl) setActiveVideoUrl(modalVideoEmbedUrl);
+          }}
+          className={`relative rounded-[26px] sm:rounded-[36px] overflow-hidden min-h-[540px] sm:min-h-[600px] lg:min-h-[660px] flex items-center justify-center bg-[#073A2C] shadow-[0_28px_70px_-24px_rgba(11,79,60,0.45)] group ${
+            modalVideoEmbedUrl ? 'cursor-pointer' : ''
+          }`}
+        >
+          {/* Poster always renders first for instant LCP; lightweight GPU aerial drift runs at 0 JS cost */}
           <img
             src={heroImageUrl}
             alt={activeBanner?.title || 'Lingkungan PP. Miftahul Ulum Panyeppen'}
+            fetchPriority="high"
+            loading="eager"
             onError={(e) => {
               const img = e.currentTarget;
               if (!img.src.endsWith('/hero-panyeppen.jpg')) {
                 img.src = '/hero-panyeppen.jpg';
               }
             }}
-            className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-[1.02]"
+            className="hero-aerial-drift absolute inset-0 w-full h-full object-cover object-center"
           />
+
+          {/* Optional deferred ambient MP4 background (auto-pauses when scrolled offscreen) */}
+          {isDirectVideoFile && shouldLoadAmbientVideo && (
+            <video
+              ref={heroVideoRef}
+              src={videoUrl}
+              poster={heroImageUrl}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="none"
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+          )}
 
           <div
             aria-hidden="true"
@@ -390,7 +455,10 @@ export default function Home() {
             </TextMaskReveal>
 
             <TextMaskReveal immediate delay={200}>
-              <div className="flex flex-wrap items-center justify-center gap-sm sm:gap-md pt-xs">
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="flex flex-wrap items-center justify-center gap-sm sm:gap-md pt-xs"
+              >
                 <Link
                   to={activeBanner?.link_url || '/publikasi'}
                   className="btn-thursina group/btn inline-flex items-center justify-center gap-2.5 rounded-xl bg-champagne-gold text-[#073A2C] px-7 py-3.5 font-display text-[14px] sm:text-[15px] font-bold shadow-[0_14px_30px_-10px_rgba(197,160,71,0.5)]"
@@ -409,6 +477,18 @@ export default function Home() {
                 >
                   <span>Profil Lembaga</span>
                 </Link>
+
+                {modalVideoEmbedUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveVideoUrl(modalVideoEmbedUrl)}
+                    aria-label="Putar Video Profil Pesantren"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/15 backdrop-blur-md border border-white/30 text-white px-5 py-3.5 font-display text-[14px] font-semibold hover:bg-white hover:text-[#073A2C] transition-colors duration-200"
+                  >
+                    <Play className="w-4 h-4 fill-current" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Putar Video</span>
+                  </button>
+                )}
               </div>
             </TextMaskReveal>
           </div>
@@ -418,7 +498,10 @@ export default function Home() {
             <>
               <button
                 type="button"
-                onClick={() => setCurrentSlide((prev) => (prev - 1 + banners.length) % banners.length)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCurrentSlide((prev) => (prev - 1 + banners.length) % banners.length);
+                }}
                 aria-label="Slide sebelumnya"
                 className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white absolute left-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-champagne-gold hover:text-[#073A2C] z-20"
               >
@@ -426,13 +509,19 @@ export default function Home() {
               </button>
               <button
                 type="button"
-                onClick={() => setCurrentSlide((prev) => (prev + 1) % banners.length)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCurrentSlide((prev) => (prev + 1) % banners.length);
+                }}
                 aria-label="Slide berikutnya"
                 className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white absolute right-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-champagne-gold hover:text-[#073A2C] z-20"
               >
                 <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
               </button>
-              <div className="absolute bottom-6 inset-x-0 z-20 flex items-center justify-center gap-2">
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="absolute bottom-6 inset-x-0 z-20 flex items-center justify-center gap-2"
+              >
                 {banners.map((b, idx) => (
                   <button
                     key={b.id}
@@ -1089,7 +1178,15 @@ export default function Home() {
 
               <BentoReveal delay={80}>
                 <article className="rounded-[22px] bg-surface border border-[#0B4F3C]/12 p-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] flex flex-col gap-md">
-                  <div className="relative rounded-2xl overflow-hidden bg-surface-subtle h-52 group">
+                  <div
+                    data-cursor={videoUrl ? 'play' : undefined}
+                    onClick={() => {
+                      if (videoUrl) setActiveVideoUrl(modalVideoEmbedUrl);
+                    }}
+                    className={`relative rounded-2xl overflow-hidden bg-surface-subtle h-52 group ${
+                      videoUrl ? 'cursor-pointer' : ''
+                    }`}
+                  >
                     {videoId ? (
                       <img
                         src={`https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`}
@@ -1186,6 +1283,7 @@ export default function Home() {
                     <BentoReveal key={item.id} delay={idx * 70}>
                       <Link
                         to="/galeri"
+                        data-cursor="view"
                         className="image-shine group block rounded-[20px] overflow-hidden border border-[#0B4F3C]/12 bg-surface-subtle h-56 sm:h-[290px]"
                       >
                         <img
@@ -1407,13 +1505,17 @@ export default function Home() {
             >
               <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
-            <iframe
-              src={activeVideoUrl}
-              title={video?.title || 'Sinema Pesantren'}
-              allow="autoplay; encrypted-media; picture-in-picture"
-              allowFullScreen
-              className="w-full h-full border-0"
-            />
+            {/\.(mp4|webm|ogg)(\?|$)/i.test(activeVideoUrl) ? (
+              <video src={activeVideoUrl} controls autoPlay playsInline className="w-full h-full object-contain" />
+            ) : (
+              <iframe
+                src={activeVideoUrl}
+                title={video?.title || 'Sinema Pesantren'}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                className="w-full h-full border-0"
+              />
+            )}
           </div>
         </div>
       )}
