@@ -8,11 +8,15 @@ import Skeleton from '../../components/ui/Skeleton';
 import type { Category, ContactMessage, Post } from '../../types';
 
 interface DashboardStats {
-  posts_count: number;
-  agendas_count: number;
-  messages_count: number;
-  pages_count: number;
-  users_count: number;
+  posts: number;
+  pages: number;
+  categories: number;
+  users: number;
+  agendas: number;
+  announcements: number;
+  contact_messages: number;
+  unread_messages: number;
+  trends?: Array<{ month: string; posts: number; messages: number }>;
 }
 
 interface DraftPayload {
@@ -99,14 +103,17 @@ export default function Dashboard() {
   const recentPosts: Post[] = recentPostsData?.data || [];
   const recentMessages: ContactMessage[] = recentMessagesData?.data || [];
 
-  const chartData = [
-    { month: 'Jan', value: 400 },
-    { month: 'Feb', value: 300 },
-    { month: 'Mar', value: 600 },
-    { month: 'Apr', value: 800 },
-    { month: 'Mei', value: 500 },
-    { month: 'Jun', value: 900 },
-  ];
+  const chartData =
+    stats?.trends && stats.trends.length > 0
+      ? stats.trends.map((t) => ({ month: t.month, value: t.posts }))
+      : [
+          { month: 'Jan', value: 0 },
+          { month: 'Feb', value: 0 },
+          { month: 'Mar', value: 0 },
+          { month: 'Apr', value: 0 },
+          { month: 'Mei', value: 0 },
+          { month: 'Jun', value: 0 },
+        ];
 
   return (
     <div className="max-w-7xl space-y-6">
@@ -153,7 +160,7 @@ export default function Dashboard() {
             </div>
             <p className="text-xs font-medium text-on-surface-muted">Total Warta</p>
             <h3 className="font-stat text-3xl font-semibold text-on-surface mt-1 tabular-nums">
-              {stats?.posts_count || 0}
+              {stats?.posts ?? 0}
             </h3>
           </div>
 
@@ -168,7 +175,7 @@ export default function Dashboard() {
             </div>
             <p className="text-xs font-medium text-on-surface-muted">Agenda Aktif</p>
             <h3 className="font-stat text-3xl font-semibold text-on-surface mt-1 tabular-nums">
-              {stats?.agendas_count || 0}
+              {stats?.agendas ?? 0}
             </h3>
           </div>
 
@@ -183,7 +190,7 @@ export default function Dashboard() {
             </div>
             <p className="text-xs font-medium text-on-surface-muted">Pesan Masuk</p>
             <h3 className="font-stat text-3xl font-semibold text-on-surface mt-1 tabular-nums">
-              {stats?.messages_count || 0}
+              {stats?.contact_messages ?? 0}
             </h3>
           </div>
 

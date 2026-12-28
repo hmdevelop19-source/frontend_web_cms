@@ -62,7 +62,7 @@ export default function AdminLayout() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const response = await api.get('/settings');
+        const response = await api.get('/public/settings');
         setSettings(response.data);
       } catch (error) {
         console.error('Error fetching admin settings:', error);

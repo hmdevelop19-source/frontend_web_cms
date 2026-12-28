@@ -33,12 +33,13 @@ export default function Media() {
   const hasWriteAccess = canWrite('media');
 
   const { data: mediaResponse, isLoading } = useQuery<PaginatedResponse<MediaType>>({
-    queryKey: ['admin-media', triggerSearch, page, filterCategory],
+    queryKey: ['admin-media', triggerSearch, page, perPage, filterCategory],
     queryFn: async () => {
       const response = await api.get('/media', {
         params: {
           search: triggerSearch,
           page: page,
+          per_page: perPage,
           category: filterCategory || undefined
         }
       });
@@ -123,7 +124,7 @@ export default function Media() {
   };
 
   const media = mediaResponse?.data || [];
-  const meta = mediaResponse;
+  const meta = mediaResponse?.meta ?? mediaResponse;
   const isUploading = uploadMutation.isPending;
   const isBulkLoading = bulkMutation.isPending;
 
