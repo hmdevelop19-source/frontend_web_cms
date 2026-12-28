@@ -39,7 +39,6 @@ import {
   parseQuickLinks,
 } from '../../lib/homeDefaults';
 import SEO from '../../components/SEO';
-import Skeleton from '../../components/ui/Skeleton';
 import EditorialCover from '../../components/ui/EditorialCover';
 import DualAgendaCalendar from '../../components/ui/DualAgendaCalendar';
 import {
