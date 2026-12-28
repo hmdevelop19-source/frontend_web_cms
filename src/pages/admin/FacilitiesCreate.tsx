@@ -3,146 +3,175 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
-import MediaSelector from '../../components/admin/MediaSelector';
+import MediaSelector, { type MediaLibraryItem } from '../../components/admin/MediaSelector';
 import { getImageUrl } from '../../lib/utils';
+
+interface FacilityFormPayload {
+  title: string;
+  slug: string;
+  description: string;
+  image_id: number | null;
+  icon: string;
+  order: number;
+  is_active: boolean;
+}
+
+interface ApiValidationError {
+  response?: {
+    data?: {
+      message?: string;
+    };
+  };
+}
 
 export default function FacilitiesCreate() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [loading, setLoading] = useState(false);
-  const [selectedImage, setSelectedImage] = useState<any>(null);
+  const [selectedImage, setSelectedImage] = useState<MediaLibraryItem | null>(null);
   const [isMediaSelectorOpen, setIsMediaSelectorOpen] = useState(false);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FacilityFormPayload>({
     title: '',
     slug: '',
     description: '',
-    image_id: null as number | null,
+    image_id: null,
     icon: 'Building2',
     order: 0,
-    is_active: true
+    is_active: true,
   });
 
   const mutation = useMutation({
-    mutationFn: (data: any) => api.post('/facilities', data),
+    mutationFn: (payload: FacilityFormPayload) => api.post('/facilities', payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-facilities'] });
       navigate('/admin/facilities');
     },
-    onError: (error: any) => {
-      alert('Gagal menambah fasilitas: ' + (error.response?.data?.message || 'Terjadi kesalahan'));
+    onError: (err: ApiValidationError) => {
+      alert('Gagal menambah fasilitas: ' + (err.response?.data?.message || 'Terjadi kesalahan'));
     },
-    onSettled: () => setLoading(false)
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     mutation.mutate(formData);
   };
 
+  const loading = mutation.isPending;
   const commonIcons = ['Building2', 'Book', 'Home', 'Coffee', 'Wifi', 'Dorm', 'Library', 'Users', 'Shield', 'School'];
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="flex items-center justify-between border-b border-slate-200 pb-8 text-left">
-        <div className="flex items-center gap-4">
-          <Link to="/admin/facilities" className="p-2.5 bg-white border border-slate-200 rounded-xl text-slate-400 hover:text-primary hover:border-primary transition-all shadow-sm">
-            <ArrowLeft className="w-5 h-5" />
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-subtle pb-6 text-left">
+        <div className="flex items-center gap-3.5">
+          <Link
+            to="/admin/facilities"
+            className="p-2.5 bg-surface border border-outline-subtle rounded-full text-on-surface-muted hover:text-primary hover:border-primary-border transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Tambah Fasilitas</h1>
-            <p className="text-sm text-slate-500 mt-1">Daftarkan sarana atau prasarana baru pesantren</p>
+            <h1 className="font-headline text-2xl font-semibold text-on-surface tracking-tight">Tambah Fasilitas</h1>
+            <p className="text-sm text-on-surface-muted mt-0.5">
+              Daftarkan sarana atau prasarana baru pesantren
+            </p>
           </div>
         </div>
 
-        <button 
+        <button
+          type="button"
           onClick={handleSubmit}
           disabled={loading}
-          className="flex items-center gap-2 px-8 py-3 bg-primary text-white rounded-xl text-sm font-bold hover:opacity-90 transition-all shadow-lg shadow-primary/20 disabled:opacity-50 active:scale-95"
+          className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary hover:bg-primary-hover text-on-primary rounded-full text-xs font-semibold transition-colors disabled:opacity-50"
         >
-          {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="w-4 h-4" />}
+          {loading ? (
+            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          ) : (
+            <Save className="w-4 h-4" />
+          )}
           Simpan Fasilitas
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
         <div className="md:col-span-2 space-y-6">
-          <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                <Type className="w-3.5 h-3.5" /> Judul Fasilitas
+          <div className="bg-surface p-6 rounded-2xl border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)] space-y-5">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-on-surface-muted flex items-center gap-1.5">
+                <Type className="w-3.5 h-3.5 text-primary" /> Judul Fasilitas
               </label>
-              <input 
+              <input
                 required
-                type="text" 
+                type="text"
                 placeholder="Contoh: Gedung Perpustakaan Pusat"
-                className="w-full px-5 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold focus:ring-2 focus:ring-primary/10 focus:border-primary focus:bg-white transition-all outline-none"
+                className="w-full px-4 py-2.5 bg-surface-subtle/40 border border-outline rounded-xl text-sm font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               />
             </div>
 
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                <Info className="w-3.5 h-3.5" /> Deskripsi Singkat
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-on-surface-muted flex items-center gap-1.5">
+                <Info className="w-3.5 h-3.5 text-primary" /> Deskripsi Singkat
               </label>
-              <textarea 
+              <textarea
                 rows={5}
                 placeholder="Jelaskan mengenai fasilitas ini..."
-                className="w-full px-5 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-primary/10 focus:border-primary focus:bg-white transition-all outline-none"
+                className="w-full px-4 py-2.5 bg-surface-subtle/40 border border-outline rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               />
             </div>
           </div>
 
-          <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-            <label className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-              <ImageIcon className="w-3.5 h-3.5" /> Foto Fasilitas
+          <div className="bg-surface p-6 rounded-2xl border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)] space-y-4">
+            <label className="text-xs font-medium text-on-surface-muted flex items-center gap-1.5">
+              <ImageIcon className="w-3.5 h-3.5 text-primary" /> Foto Fasilitas
             </label>
-            
+
             {selectedImage ? (
-              <div className="relative group rounded-2xl overflow-hidden border border-slate-200 aspect-video">
-                <img 
-                  src={getImageUrl(selectedImage.file_path)} 
-                  alt="Preview" 
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" 
+              <div className="relative group rounded-xl overflow-hidden border border-outline-subtle aspect-video">
+                <img
+                  src={getImageUrl(selectedImage.file_path)}
+                  alt="Preview"
+                  className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center gap-2 backdrop-blur-[2px]">
-                  <button 
+                <div className="absolute inset-0 bg-on-surface/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                  <button
                     type="button"
                     onClick={() => setIsMediaSelectorOpen(true)}
-                    className="bg-white text-slate-800 px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-primary hover:text-white transition-all"
+                    className="bg-surface text-on-surface px-4 py-1.5 rounded-full text-xs font-medium hover:bg-primary hover:text-on-primary transition-colors"
                   >
                     Ganti
                   </button>
-                  <button 
+                  <button
                     type="button"
-                    onClick={() => { setSelectedImage(null); setFormData({ ...formData, image_id: null }); }}
-                    className="bg-red-500 text-white px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-red-600 transition-all"
+                    onClick={() => {
+                      setSelectedImage(null);
+                      setFormData({ ...formData, image_id: null });
+                    }}
+                    className="bg-red-600 text-white px-4 py-1.5 rounded-full text-xs font-medium hover:bg-red-700 transition-colors"
                   >
                     Hapus
                   </button>
                 </div>
               </div>
             ) : (
-              <button 
+              <button
                 type="button"
                 onClick={() => setIsMediaSelectorOpen(true)}
-                className="w-full p-12 border-2 border-dashed border-slate-100 hover:border-primary/30 hover:bg-primary/5 rounded-3xl transition-all flex flex-col items-center gap-4 group text-slate-400"
+                className="w-full p-8 border-2 border-dashed border-outline hover:border-primary-border hover:bg-primary-tint/40 rounded-xl transition-colors flex flex-col items-center gap-3 group text-on-surface-muted"
               >
-                <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-300 group-hover:bg-primary/10 group-hover:text-primary transition-all">
-                  <ImageIcon className="w-8 h-8" />
+                <div className="w-12 h-12 bg-surface-subtle rounded-xl flex items-center justify-center group-hover:bg-primary-tint group-hover:text-primary transition-colors">
+                  <ImageIcon className="w-6 h-6" />
                 </div>
                 <div className="text-center">
-                  <span className="block text-sm font-bold group-hover:text-primary transition-colors">Pilih Foto Fasilitas</span>
-                  <span className="block text-[10px] mt-1 uppercase tracking-widest opacity-60">Rekomendasi: 16:9 Aspect Ratio</span>
+                  <span className="block text-sm font-medium group-hover:text-primary">Pilih Foto Fasilitas</span>
+                  <span className="block text-[11px] opacity-75 mt-0.5">Rekomendasi: rasio 16:9</span>
                 </div>
               </button>
             )}
 
-            <MediaSelector 
+            <MediaSelector
               isOpen={isMediaSelectorOpen}
               onClose={() => setIsMediaSelectorOpen(false)}
               onSelect={(media) => {
@@ -155,70 +184,83 @@ export default function FacilitiesCreate() {
         </div>
 
         <div className="space-y-6">
-          <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+          <div className="bg-surface p-6 rounded-2xl border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)] space-y-5">
             <div className="space-y-4">
-              <label className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                <LayoutList className="w-3.5 h-3.5" /> Atribut & Urutan
+              <label className="text-xs font-semibold text-on-surface flex items-center gap-1.5">
+                <LayoutList className="w-3.5 h-3.5 text-primary" /> Atribut &amp; Urutan
               </label>
-              
-              <div className="space-y-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Urutan Tampil</span>
-                <input 
-                  type="number" 
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-primary/5"
+
+              <div className="space-y-1.5">
+                <span className="text-xs font-medium text-on-surface-muted">Urutan Tampil</span>
+                <input
+                  type="number"
+                  className="w-full px-3.5 py-2.5 bg-surface-subtle/40 border border-outline rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20"
                   value={formData.order}
-                  onChange={(e) => setFormData({ ...formData, order: parseInt(e.target.value) || 0 })}
+                  onChange={(e) => setFormData({ ...formData, order: parseInt(e.target.value, 10) || 0 })}
                 />
               </div>
 
-              <div className="space-y-2 pt-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Pilih Ikon (Lucide)</span>
-                <input 
-                  type="text" 
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-primary/5 mb-3"
+              <div className="space-y-2">
+                <span className="text-xs font-medium text-on-surface-muted block">Pilih Ikon (Lucide)</span>
+                <input
+                  type="text"
+                  className="w-full px-3.5 py-2.5 bg-surface-subtle/40 border border-outline rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20"
                   value={formData.icon}
                   onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
                   placeholder="Nama Ikon..."
                 />
-                <div className="flex flex-wrap gap-2">
-                   {commonIcons.map(icon => (
-                     <button 
-                       key={icon}
-                       type="button"
-                       onClick={() => setFormData({ ...formData, icon })}
-                       className={`px-2 py-1 rounded-md text-[10px] font-bold border transition-all ${formData.icon === icon ? 'bg-primary text-white border-primary' : 'bg-white text-slate-400 border-slate-200 hover:border-primary hover:text-primary'}`}
-                     >
-                       {icon}
-                     </button>
-                   ))}
+                <div className="flex flex-wrap gap-1.5">
+                  {commonIcons.map((icon) => (
+                    <button
+                      key={icon}
+                      type="button"
+                      onClick={() => setFormData({ ...formData, icon })}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
+                        formData.icon === icon
+                          ? 'bg-primary text-on-primary border-primary'
+                          : 'bg-surface-subtle text-on-surface-muted border-outline-subtle hover:text-primary'
+                      }`}
+                    >
+                      {icon}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
 
-            <div className="pt-6 border-t border-slate-100">
-              <label className="flex items-center gap-3 cursor-pointer group">
+            <div className="pt-4 border-t border-outline-subtle">
+              <label className="flex items-center gap-3 cursor-pointer">
                 <div className="relative">
-                  <input 
-                    type="checkbox" 
-                    className="sr-only" 
+                  <input
+                    type="checkbox"
+                    className="sr-only"
                     checked={formData.is_active}
                     onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
                   />
-                  <div className={`w-10 h-6 rounded-full transition-all ${formData.is_active ? 'bg-green-500' : 'bg-slate-200'}`}></div>
-                  <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-all ${formData.is_active ? 'translate-x-4' : ''}`}></div>
+                  <div
+                    className={`w-10 h-6 rounded-full transition-colors ${
+                      formData.is_active ? 'bg-primary' : 'bg-outline'
+                    }`}
+                  />
+                  <div
+                    className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${
+                      formData.is_active ? 'translate-x-4' : ''
+                    }`}
+                  />
                 </div>
-                <span className="text-xs font-bold text-slate-600 group-hover:text-primary transition-colors">Aktifkan di Website</span>
+                <span className="text-xs font-medium text-on-surface">Aktifkan di Website</span>
               </label>
             </div>
           </div>
 
-          <div className="bg-primary/5 p-6 rounded-3xl border border-primary/10 border-dashed">
-             <div className="flex gap-4">
-                <Building2 className="w-8 h-8 text-primary shrink-0" />
-                <p className="text-[11px] text-slate-500 leading-relaxed font-medium">
-                  <strong>Tips:</strong> Gunakan foto berkualitas tinggi dan deskripsi yang jelas untuk memberikan kesan terbaik bagi calon wali santri.
-                </p>
-             </div>
+          <div className="bg-primary-tint p-5 rounded-2xl border border-primary-border">
+            <div className="flex gap-3">
+              <Building2 className="w-6 h-6 text-primary shrink-0" />
+              <p className="text-xs text-on-surface-muted leading-relaxed">
+                Gunakan foto berkualitas tinggi dan deskripsi yang jelas untuk menampilkan sarana pesantren secara
+                informatif.
+              </p>
+            </div>
           </div>
         </div>
       </form>

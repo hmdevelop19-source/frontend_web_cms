@@ -1,7 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
-import ReCAPTCHA from 'react-google-recaptcha';
 import api from '../../lib/api';
 import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -13,8 +12,6 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const recaptchaRef = useRef<ReCAPTCHA>(null);
 
   const navigate = useNavigate();
   const { setAuth } = useAuthStore();
@@ -40,11 +37,6 @@ export default function Login() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!captchaToken) {
-      setError('Silakan centang reCAPTCHA terlebih dahulu.');
-      return;
-    }
-
     setIsLoading(true);
     setError(null);
 
@@ -52,7 +44,6 @@ export default function Login() {
       const response = await api.post('/login', {
         email,
         password,
-        captcha_token: captchaToken,
       });
       const { access_token, user } = response.data;
       setAuth(user, access_token);
@@ -64,8 +55,6 @@ export default function Login() {
         axiosErr.response?.data?.errors?.email?.[0] ||
         'Gagal masuk. Periksa kembali email dan kata sandi Anda.';
       setError(message);
-      recaptchaRef.current?.reset();
-      setCaptchaToken(null);
     } finally {
       setIsLoading(false);
     }
@@ -74,7 +63,7 @@ export default function Login() {
   return (
     <div className="min-h-screen w-full bg-surface-canvas flex flex-col lg:flex-row font-body">
       {/* Left Editorial Brand Panel (Desktop) */}
-      <div className="hidden lg:flex lg:w-1/2 relative bg-surface-subtle border-r border-outline-subtle flex-col justify-between p-2xl overflow-hidden">
+      <div className="hidden lg:flex lg:w-1/2 lg:sticky lg:top-0 lg:h-screen relative bg-surface-subtle border-r border-outline-subtle flex-col justify-between p-xl xl:p-2xl overflow-hidden">
         <Link to="/" className="relative z-10 inline-flex items-center gap-sm w-fit">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <path d="M18 3L5.5 7.5V16.8C5.5 24.6 10.8 31.4 18 33.5C25.2 31.4 30.5 24.6 30.5 16.8V7.5L18 3Z" fill="#0B4F3C" />
@@ -119,6 +108,11 @@ export default function Login() {
 
         <div className="w-full max-w-sm rounded-2xl bg-surface border border-outline-subtle p-lg sm:p-xl shadow-[0_20px_50px_-15px_rgba(29,29,31,0.08)]">
           <div className="mb-lg text-center lg:text-left">
+            <div className="lg:hidden flex justify-center mb-md">
+              <span className="inline-flex items-center gap-xs rounded-full bg-primary-tint border border-primary-border text-primary px-md py-xs font-label text-[11px] font-medium">
+                PP. Miftahul Ulum Panyeppen
+              </span>
+            </div>
             <h2 className="font-headline text-[24px] font-semibold text-on-surface tracking-[-0.02em]">
               Masuk ke Dasbor
             </h2>
@@ -129,7 +123,7 @@ export default function Login() {
 
           <form className="space-y-md" onSubmit={handleLogin}>
             {error && (
-              <div className="rounded-xl bg-error/5 border border-error/20 text-error px-md py-sm font-body text-[13px]">
+              <div className="rounded-xl bg-red-50 border border-red-200 text-red-700 px-md py-sm font-body text-[13px]">
                 {error}
               </div>
             )}
@@ -178,14 +172,6 @@ export default function Login() {
                   {showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
                 </button>
               </div>
-            </div>
-
-            <div className="flex justify-center py-xs scale-[0.88] origin-center sm:scale-95">
-              <ReCAPTCHA
-                ref={recaptchaRef}
-                sitekey={import.meta.env.VITE_RECAPTCHA_SITE_KEY || '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'}
-                onChange={(token) => setCaptchaToken(token)}
-              />
             </div>
 
             <button

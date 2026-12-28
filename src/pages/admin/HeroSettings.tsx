@@ -42,7 +42,7 @@ export default function HeroSettings() {
   }, [isAdmin, navigate]);
 
   const saveMutation = useMutation({
-    mutationFn: (data: any) => {
+    mutationFn: (data: typeof formData) => {
       if (editingId) {
         return api.put(`/banners/${editingId}`, data);
       }
@@ -52,10 +52,10 @@ export default function HeroSettings() {
       queryClient.invalidateQueries({ queryKey: ['admin-banners'] });
       setIsEditing(false);
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Error saving banner:', error);
       alert('Gagal menyimpan spanduk. Pastikan semua data terisi dengan benar.');
-    }
+    },
   });
 
   const deleteMutation = useMutation({

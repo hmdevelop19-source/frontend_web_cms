@@ -27,6 +27,8 @@
 
   --color-dark-surface: #1D1D1F;
   --color-light-surface: #FBFBFD;
+  --color-error: #DC2626;
+  --color-warning: #B45309;
 
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-headline: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;

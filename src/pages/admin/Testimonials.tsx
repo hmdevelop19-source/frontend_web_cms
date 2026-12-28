@@ -41,19 +41,19 @@ export default function Testimonials() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data: any) => api.post('/testimonials', data),
+    mutationFn: (data: typeof formData) => api.post('/testimonials', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-testimonials'] });
       closeModal();
-    }
+    },
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number, data: any }) => api.put(`/testimonials/${id}`, data),
+    mutationFn: ({ id, data }: { id: number; data: typeof formData }) => api.put(`/testimonials/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-testimonials'] });
       closeModal();
-    }
+    },
   });
 
   const deleteMutation = useMutation({
@@ -116,8 +116,8 @@ export default function Testimonials() {
       {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div className="space-y-1">
-          <h1 className="text-2xl font-black text-slate-800 tracking-tight uppercase italic flex items-center gap-3">
-            <Quote className="w-8 h-8 text-primary" />
+          <h1 className="font-headline text-2xl font-semibold text-on-surface tracking-tight flex items-center gap-3">
+            <Quote className="w-7 h-7 text-primary" />
             Testimoni Alumni
           </h1>
           <p className="text-sm text-slate-500 font-medium">Kelola pesan kesan dan apresiasi dari para alumni pesantren</p>

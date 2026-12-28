@@ -30,40 +30,48 @@ export default function MenuManager() {
     }
   });
 
+interface MenuPayload {
+  label: string;
+  url: string;
+  parent_id?: number;
+  is_active: boolean;
+}
+
   const createMutation = useMutation({
-    mutationFn: (data: any) => api.post('/menus', data),
+    mutationFn: (data: MenuPayload) => api.post('/menus', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-menus'] });
       resetForm();
     },
-    onError: () => alert('Gagal menyimpan menu.')
+    onError: () => alert('Gagal menyimpan menu.'),
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number, data: any }) => api.put(`/menus/${id}`, data),
+    mutationFn: ({ id, data }: { id: number; data: MenuPayload }) => api.put(`/menus/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-menus'] });
       resetForm();
     },
-    onError: () => alert('Gagal memperbarui menu.')
+    onError: () => alert('Gagal memperbarui menu.'),
   });
 
   const reorderMutation = useMutation({
-    mutationFn: (reorderedMenus: any[]) => api.post('/menus/reorder', { menus: reorderedMenus }),
+    mutationFn: (reorderedMenus: Array<{ id: number; order: number }>) =>
+      api.post('/menus/reorder', { menus: reorderedMenus }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-menus'] });
     },
-    onError: () => alert('Gagal memperbarui urutan menu.')
+    onError: () => alert('Gagal memperbarui urutan menu.'),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => api.delete(`/menus/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-menus'] }),
-    onError: () => alert('Gagal menghapus menu.')
+    onError: () => alert('Gagal menghapus menu.'),
   });
 
   const handleMove = (index: number, direction: 'up' | 'down', isChild = false, parentIndex?: number) => {
-    let items = [...menus];
+    const items = [...menus];
     
     if (isChild && parentIndex !== undefined) {
       const parent = { ...items[parentIndex] };

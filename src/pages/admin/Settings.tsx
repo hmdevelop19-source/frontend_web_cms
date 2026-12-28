@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { useAuthStore } from '../../store/authStore';
 import { getImageUrl } from '../../lib/utils';
-import MediaSelector from '../../components/admin/MediaSelector';
+import MediaSelector, { type MediaLibraryItem } from '../../components/admin/MediaSelector';
 
 interface SettingsData {
   site_name: string;
@@ -40,46 +40,50 @@ interface SettingsData {
   login_bg_image: string;
 }
 
+const DEFAULT_SETTINGS: SettingsData = {
+  site_name: '',
+  site_tagline: '',
+  primary_color: '#0B4F3C',
+  secondary_color: '#C5A047',
+  contact_email: '',
+  contact_phone: '',
+  site_logo: '',
+  site_address: '',
+  facebook_url: '',
+  instagram_url: '',
+  youtube_url: '',
+  twitter_url: '',
+  stats_santri: '1.589',
+  stats_asatidz: '120',
+  stats_alumni: '12.4k',
+  stats_institusi: '5',
+  site_description: '',
+  site_full_name: '',
+  site_favicon: '',
+  header_right_text: '',
+  hide_top_bar: 'false',
+  sidebar_banner_label: 'PP. Miftahul Ulum Panyeppen',
+  sidebar_banner_title: 'Membangun Masa Depan Berbasis Tradisi',
+  sidebar_banner_image: '',
+  site_google_maps: '',
+  header_logo_style: 'logo_name',
+  site_logo_landscape: '',
+  header_button_label: 'Daftar',
+  header_button_url: '/kontak',
+  login_bg_image: '',
+};
+
 export default function Settings() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'umum' | 'header' | 'sidebar'>('umum');
-  const [settings, setSettings] = useState<SettingsData>({
-    site_name: '',
-    site_tagline: '',
-    primary_color: '#0B5C3B',
-    secondary_color: '#F4C41B',
-    contact_email: '',
-    contact_phone: '',
-    site_logo: '',
-    site_address: '',
-    facebook_url: '',
-    instagram_url: '',
-    youtube_url: '',
-    twitter_url: '',
-    stats_santri: '3,275',
-    stats_asatidz: '214',
-    stats_alumni: '12.4k',
-    stats_institusi: '6',
-    site_description: '',
-    site_full_name: '',
-    site_favicon: '',
-    header_right_text: '',
-    hide_top_bar: 'false',
-    sidebar_banner_label: 'Heritage V3',
-    sidebar_banner_title: 'Membangun Masa Depan Berbasis Tradisi',
-    sidebar_banner_image: '',
-    site_google_maps: '',
-    header_logo_style: 'logo_name',
-    site_logo_landscape: '',
-    header_button_label: 'Portal Admin',
-    header_button_url: '/login',
-    login_bg_image: '',
-  });
-  
+  const [edits, setEdits] = useState<Partial<SettingsData>>({});
+
   const [showSuccess, setShowSuccess] = useState(false);
   const [isMediaSelectorOpen, setIsMediaSelectorOpen] = useState(false);
-  const [activeMediaField, setActiveMediaField] = useState<'site_logo' | 'site_favicon' | 'sidebar_banner_image' | 'site_logo_landscape' | 'login_bg_image' | null>(null);
-  
+  const [activeMediaField, setActiveMediaField] = useState<
+    'site_logo' | 'site_favicon' | 'sidebar_banner_image' | 'site_logo_landscape' | 'login_bg_image' | null
+  >(null);
+
   const navigate = useNavigate();
   const { isAdmin } = useAuthStore();
 
@@ -89,7 +93,7 @@ export default function Settings() {
       const response = await api.get('/settings');
       return response.data;
     },
-    enabled: isAdmin()
+    enabled: isAdmin(),
   });
 
   useEffect(() => {
@@ -98,14 +102,11 @@ export default function Settings() {
     }
   }, [isAdmin, navigate]);
 
-  useEffect(() => {
-    if (initialSettings) {
-      setSettings(prev => ({
-        ...prev,
-        ...initialSettings
-      }));
-    }
-  }, [initialSettings]);
+  const settings: SettingsData = {
+    ...DEFAULT_SETTINGS,
+    ...initialSettings,
+    ...edits,
+  };
 
   const saveMutation = useMutation({
     mutationFn: (data: SettingsData) => api.post('/settings', data),
@@ -116,7 +117,7 @@ export default function Settings() {
     },
     onError: () => {
       alert('Gagal menyimpan pengaturan.');
-    }
+    },
   });
 
   const handleSave = (e?: React.FormEvent) => {
@@ -127,26 +128,33 @@ export default function Settings() {
   const isSaving = saveMutation.isPending;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value, type } = e.target as any;
-    const finalValue = type === 'checkbox' ? (e.target as HTMLInputElement).checked.toString() : value;
-    setSettings((prev) => ({ ...prev, [name]: finalValue }));
+    const target = e.target;
+    const finalValue =
+      target instanceof HTMLInputElement && target.type === 'checkbox'
+        ? target.checked.toString()
+        : target.value;
+    setEdits((prev) => ({ ...prev, [target.name]: finalValue }));
   };
 
-  const openMediaSelector = (field: 'site_logo' | 'site_favicon' | 'sidebar_banner_image' | 'site_logo_landscape' | 'login_bg_image') => {
+  const openMediaSelector = (
+    field: 'site_logo' | 'site_favicon' | 'sidebar_banner_image' | 'site_logo_landscape' | 'login_bg_image'
+  ) => {
     setActiveMediaField(field);
     setIsMediaSelectorOpen(true);
   };
 
-  const onMediaSelect = (media: any) => {
+  const onMediaSelect = (media: MediaLibraryItem) => {
     if (activeMediaField) {
-      setSettings((prev) => ({ ...prev, [activeMediaField]: media.file_path }));
+      setEdits((prev) => ({ ...prev, [activeMediaField]: media.file_path }));
     }
     setIsMediaSelectorOpen(false);
     setActiveMediaField(null);
   };
 
-  const clearImage = (field: 'site_logo' | 'site_favicon' | 'sidebar_banner_image' | 'site_logo_landscape' | 'login_bg_image') => {
-    setSettings((prev) => ({ ...prev, [field]: '' }));
+  const clearImage = (
+    field: 'site_logo' | 'site_favicon' | 'sidebar_banner_image' | 'site_logo_landscape' | 'login_bg_image'
+  ) => {
+    setEdits((prev) => ({ ...prev, [field]: '' }));
   };
 
   if (isLoading) {

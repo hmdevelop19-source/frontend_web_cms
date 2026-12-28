@@ -415,7 +415,7 @@ export default function Media() {
                           
                           setIsSaved(true);
                           setTimeout(() => setIsSaved(false), 2000);
-                        } catch (err) { 
+                        } catch { 
                           alert('Gagal mengubah kategori.'); 
                         }
                       }}

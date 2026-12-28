@@ -8,6 +8,14 @@ import type { Page, PaginatedResponse } from '../../types';
 import Skeleton from '../../components/ui/Skeleton';
 import TablePagination from '../../components/ui/TablePagination';
 
+interface ApiValidationError {
+  response?: {
+    data?: {
+      message?: string;
+    };
+  };
+}
+
 export default function Pages() {
   const [searchTerm, setSearchTerm] = useState('');
   const [triggerSearch, setTriggerSearch] = useState('');
@@ -20,47 +28,38 @@ export default function Pages() {
   const hasWriteAccess = canWrite('pages');
 
   const { data, isLoading } = useQuery<PaginatedResponse<Page>>({
-    queryKey: ['admin-pages', page, triggerSearch, isTrashView],
+    queryKey: ['admin-pages', page, perPage, triggerSearch, isTrashView],
     queryFn: async () => {
       const response = await api.get('/pages', {
-        params: { 
+        params: {
           search: triggerSearch,
-          page: page,
-          trashed: isTrashView ? 'true' : undefined
-        }
+          page,
+          per_page: perPage,
+          trashed: isTrashView ? 'true' : undefined,
+        },
       });
       return response.data;
-    }
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => api.delete(`/pages/${id}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-pages'] });
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-pages'] }),
+    onError: (err: ApiValidationError) => {
+      alert('Gagal menghapus laman. ' + (err.response?.data?.message || ''));
     },
-    onError: (error: any) => {
-      alert('Gagal menghapus laman. ' + (error.response?.data?.message || ''));
-    }
   });
 
   const restoreMutation = useMutation({
     mutationFn: (id: number) => api.post(`/pages/${id}/restore`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-pages'] });
-    },
-    onError: () => {
-      alert('Gagal mengembalikan laman.');
-    }
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-pages'] }),
+    onError: () => alert('Gagal mengembalikan laman.'),
   });
 
   const forceDeleteMutation = useMutation({
     mutationFn: (id: number) => api.delete(`/pages/${id}/force`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-pages'] });
-    },
-    onError: () => {
-      alert('Gagal menghapus permanen laman.');
-    }
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-pages'] }),
+    onError: () => alert('Gagal menghapus permanen laman.'),
   });
 
   const handleDelete = (id: number) => {
@@ -68,10 +67,8 @@ export default function Pages() {
       if (window.confirm('Hapus laman ini secara permanen? Tindakan ini tidak dapat dibatalkan.')) {
         forceDeleteMutation.mutate(id);
       }
-    } else {
-      if (window.confirm('Pindahkan laman ini ke tong sampah?')) {
-        deleteMutation.mutate(id);
-      }
+    } else if (window.confirm('Pindahkan laman ini ke tong sampah?')) {
+      deleteMutation.mutate(id);
     }
   };
 
@@ -82,164 +79,235 @@ export default function Pages() {
   };
 
   const pages = data?.data || [];
-  const meta = data?.meta;
+  const meta = data?.meta ?? data;
 
   return (
-    <div className="max-w-7xl space-y-8 animate-in fade-in duration-1000">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b border-slate-200 pb-8">
+    <div className="max-w-7xl space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-outline-subtle pb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Laman Statis</h1>
-          <p className="text-sm text-slate-500 mt-1">Kelola konten halaman utama seperti Profil, Sejarah, dan Visi Misi</p>
+          <h1 className="font-headline text-2xl font-semibold text-on-surface tracking-tight">Laman Statis</h1>
+          <p className="text-sm text-on-surface-muted mt-1">
+            Kelola konten halaman utama seperti Profil, Sejarah, dan Visi Misi
+          </p>
         </div>
 
         {hasWriteAccess && (
-          <Link to="/admin/pages/create" className="flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-lg text-sm font-semibold hover:opacity-90 transition-all shadow-md shadow-primary/10">
+          <Link
+            to="/admin/pages/create"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary-hover text-on-primary rounded-full text-xs font-semibold transition-colors"
+          >
             <Plus className="w-4 h-4" /> Buat Laman Baru
           </Link>
         )}
       </div>
 
-      {/* Control Bar */}
       <div className="flex flex-col gap-4">
-        {/* Tabs */}
-        <div className="flex border-b border-slate-200">
-           <button
-             onClick={() => { setIsTrashView(false); setPage(1); }}
-             className={`px-6 py-3 text-sm font-semibold border-b-2 transition-colors ${!isTrashView ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
-           >
-             Semua
-           </button>
-           <button
-             onClick={() => { setIsTrashView(true); setPage(1); }}
-             className={`px-6 py-3 text-sm font-semibold border-b-2 transition-colors ${isTrashView ? 'border-red-500 text-red-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
-           >
-             Tong Sampah
-           </button>
+        <div className="flex border-b border-outline-subtle">
+          <button
+            type="button"
+            onClick={() => {
+              setIsTrashView(false);
+              setPage(1);
+            }}
+            className={`px-5 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+              !isTrashView
+                ? 'border-primary text-primary'
+                : 'border-transparent text-on-surface-muted hover:text-on-surface'
+            }`}
+          >
+            Semua
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setIsTrashView(true);
+              setPage(1);
+            }}
+            className={`px-5 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+              isTrashView
+                ? 'border-red-500 text-red-600'
+                : 'border-transparent text-on-surface-muted hover:text-on-surface'
+            }`}
+          >
+            Tong Sampah
+          </button>
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-4 items-center justify-between">
-          <form className="w-full lg:w-96 relative" onSubmit={(e) => { e.preventDefault(); setTriggerSearch(searchTerm); setPage(1); }}>
-             <input 
-               type="text" 
-               placeholder="Cari laman statis..." 
-               className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all outline-none shadow-sm"
-               value={searchTerm}
-               onChange={(e) => setSearchTerm(e.target.value)}
-             />
-             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <form
+            className="w-full sm:w-96 relative"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setTriggerSearch(searchTerm);
+              setPage(1);
+            }}
+          >
+            <input
+              type="text"
+              placeholder="Cari laman statis..."
+              className="w-full pl-10 pr-4 py-2.5 bg-surface border border-outline-subtle rounded-full text-sm text-on-surface focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors outline-none"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            <Search className="w-4 h-4 text-on-surface-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
           </form>
 
-          <div className="flex items-center gap-3">
-             <button 
-               onClick={() => queryClient.invalidateQueries({ queryKey: ['admin-pages'] })}
-               className="p-2.5 text-slate-400 hover:text-primary hover:bg-slate-50 rounded-lg transition-all border border-slate-200 bg-white"
-               title="Refresh Data"
-             >
-                <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-             </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => queryClient.invalidateQueries({ queryKey: ['admin-pages'] })}
+            className="self-end sm:self-auto p-2.5 text-on-surface-muted hover:text-primary rounded-full transition-colors border border-outline-subtle bg-surface"
+            title="Refresh Data"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
         </div>
       </div>
 
-      {/* Table Section */}
-      <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden relative">
-         <div className="overflow-x-auto">
-            <table className="w-full text-left">
-               <thead className="bg-slate-50/50 border-b border-slate-100">
-                  <tr>
-                     <th className="px-8 py-5 text-[11px] font-bold text-slate-400 uppercase tracking-widest">Judul Laman</th>
-                     <th className="px-8 py-5 text-[11px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
-                     <th className="px-8 py-5 text-right text-[11px] font-bold text-slate-400 uppercase tracking-widest">Aksi</th>
+      <div className="bg-surface border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)] rounded-2xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead className="bg-surface-subtle/60 border-b border-outline-subtle">
+              <tr>
+                <th className="px-6 py-4 text-[11px] font-semibold text-on-surface-muted uppercase tracking-wider">
+                  Judul Laman
+                </th>
+                <th className="px-6 py-4 text-[11px] font-semibold text-on-surface-muted uppercase tracking-wider">
+                  Status
+                </th>
+                <th className="px-6 py-4 text-right text-[11px] font-semibold text-on-surface-muted uppercase tracking-wider">
+                  Aksi
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-subtle">
+              {isLoading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i}>
+                    <td className="px-6 py-4">
+                      <Skeleton variant="text" width="60%" height={20} />
+                    </td>
+                    <td className="px-6 py-4">
+                      <Skeleton variant="text" width="30%" />
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <Skeleton variant="rectangular" width={80} height={32} className="rounded-lg inline-block" />
+                    </td>
                   </tr>
-               </thead>
-               <tbody className="divide-y divide-slate-50">
-                  {isLoading ? (
-                     Array.from({ length: 5 }).map((_, i) => (
-                        <tr key={i}>
-                           <td className="px-8 py-5"><Skeleton variant="text" width="60%" height={20} /></td>
-                           <td className="px-8 py-5"><Skeleton variant="text" width="30%" /></td>
-                           <td className="px-8 py-5 text-right"><Skeleton variant="rectangular" width={80} height={32} className="rounded-lg inline-block" /></td>
-                        </tr>
-                     ))
-                  ) : pages.length > 0 ? (
-                    pages.map((row) => (
-                       <tr key={row.id} className="group hover:bg-slate-50/50 transition-all">
-                          <td className="px-8 py-5">
-                             <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary shrink-0 border border-primary/10">
-                                   <FileText className="w-5 h-5" />
-                                </div>
-                                <div className="min-w-0">
-                                   <p className="text-sm font-bold text-slate-800 truncate group-hover:text-primary transition-colors">{row.title}</p>
-                                   <code className="text-[10px] text-primary font-mono font-bold mt-0.5 block opacity-60">/{row.slug}</code>
-                                </div>
-                             </div>
-                          </td>
-                          <td className="px-8 py-5">
-                             <div className="flex flex-col gap-1">
-                                {row.status === 'published' ? (
-                                   <span className="inline-flex items-center gap-1.5 text-green-600 text-[10px] font-bold uppercase tracking-wider">
-                                      <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></div> Terbit
-                                   </span>
-                                ) : (
-                                   <span className="inline-flex items-center gap-1.5 text-slate-400 text-[10px] font-bold uppercase tracking-wider">
-                                      Draf
-                                   </span>
-                                )}
-                                <span className="text-[9px] text-slate-400 font-medium">{new Date(row.updated_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</span>
-                             </div>
-                          </td>
-                          <td className="px-8 py-5 text-right">
-                             <div className="flex justify-end gap-1">
-                                {isTrashView ? (
-                                  <>
-                                    <button onClick={() => handleRestore(row.id)} className="p-2 text-green-600 bg-green-50 rounded-lg" title="Kembalikan">
-                                       <RefreshCw className="w-4 h-4" />
-                                    </button>
-                                    <button onClick={() => handleDelete(row.id)} className="p-2 text-red-500 bg-red-50 rounded-lg" title="Hapus Permanen">
-                                       <Trash2 className="w-4 h-4" />
-                                    </button>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Link to={`/admin/pages/edit/${row.id}`} className="p-2 text-primary bg-primary/10 rounded-lg" title="Edit Laman">
-                                       <Edit3 className="w-4 h-4" />
-                                    </Link>
-                                    <a href={`/pages/${row.slug}`} target="_blank" rel="noreferrer" className="p-2 text-primary bg-primary/10 rounded-lg" title="Lihat Publik">
-                                       <Globe className="w-4 h-4" />
-                                    </a>
-                                    <button onClick={() => handleDelete(row.id)} className="p-2 text-red-500 bg-red-50 rounded-lg" title="Pindah ke Tong Sampah">
-                                       <Trash2 className="w-4 h-4" />
-                                    </button>
-                                  </>
-                                )}
-                             </div>
-                          </td>
-                       </tr>
-                    ))
-                  ) : (
-                    <tr>
-                       <td colSpan={3} className="px-8 py-24 text-center">
-                          <div className="flex flex-col items-center gap-4 text-slate-300">
-                             <FileText className="w-12 h-12 opacity-20" />
-                             <p className="text-sm font-medium italic">Belum ada laman ditemukan</p>
-                          </div>
-                       </td>
-                    </tr>
-                  )}
-               </tbody>
-            </table>
-         </div>
+                ))
+              ) : pages.length > 0 ? (
+                pages.map((row) => (
+                  <tr key={row.id} className="group hover:bg-surface-subtle/40 transition-colors">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3.5">
+                        <div className="w-10 h-10 rounded-xl bg-primary-tint border border-primary-border flex items-center justify-center text-primary shrink-0">
+                          <FileText className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-on-surface truncate group-hover:text-primary transition-colors">
+                            {row.title}
+                          </p>
+                          <code className="text-xs text-primary/70 font-mono block mt-0.5">/profil/{row.slug}</code>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-col gap-1">
+                        {row.status === 'published' ? (
+                          <span className="inline-flex items-center gap-1.5 text-primary text-xs font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary" /> Terbit
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-on-surface-muted text-xs font-medium">
+                            Draf
+                          </span>
+                        )}
+                        <span className="text-[11px] text-on-surface-muted">
+                          {new Date(row.updated_at).toLocaleDateString('id-ID', {
+                            day: '2-digit',
+                            month: 'long',
+                            year: 'numeric',
+                          })}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex justify-end gap-1.5">
+                        {isTrashView ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleRestore(row.id)}
+                              className="p-2 text-primary bg-primary-tint border border-primary-border rounded-full hover:bg-primary hover:text-on-primary transition-colors"
+                              title="Kembalikan"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(row.id)}
+                              className="p-2 text-red-600 bg-red-50 rounded-full hover:bg-red-100 transition-colors"
+                              title="Hapus Permanen"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <Link
+                              to={`/admin/pages/edit/${row.id}`}
+                              className="p-2 text-primary bg-primary-tint border border-primary-border rounded-full hover:bg-primary hover:text-on-primary transition-colors"
+                              title="Edit Laman"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </Link>
+                            <a
+                              href={`/profil/${row.slug}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="p-2 text-on-surface-muted bg-surface-subtle border border-outline-subtle rounded-full hover:text-primary transition-colors"
+                              title="Lihat Publik"
+                            >
+                              <Globe className="w-3.5 h-3.5" />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(row.id)}
+                              className="p-2 text-red-600 bg-red-50 rounded-full hover:bg-red-100 transition-colors"
+                              title="Pindah ke Tong Sampah"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={3} className="px-6 py-20 text-center">
+                    <div className="flex flex-col items-center gap-3 text-on-surface-muted">
+                      <FileText className="w-10 h-10 opacity-30" />
+                      <p className="text-sm font-medium">Belum ada laman ditemukan</p>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-      {/* Pagination */}
+
       {meta && (
         <TablePagination
           currentPage={meta.current_page ?? 1}
           lastPage={meta.last_page ?? 1}
           total={meta.total ?? 0}
           perPage={perPage}
-          onPageChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+          onPageChange={(p) => {
+            setPage(p);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           onPerPageChange={setPerPage}
         />
       )}
