@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { TextMaskReveal } from '../motion/ScrollEffects';
+import { SplitTextReveal, TextMaskReveal } from '../motion/ScrollEffects';
 
 interface PublicationHeroProps {
   eyebrow: string;
@@ -46,11 +46,13 @@ export default function PublicationHero({
             </span>
           </TextMaskReveal>
 
-          <TextMaskReveal immediate delay={50}>
-            <h1 className="font-display text-[32px] leading-[38px] sm:text-[46px] sm:leading-[52px] tracking-[-0.03em] font-extrabold text-white text-balance">
-              {title}
-            </h1>
-          </TextMaskReveal>
+          <SplitTextReveal
+            as="h1"
+            text={title}
+            immediate
+            delay={40}
+            className="font-display text-[32px] leading-[38px] sm:text-[46px] sm:leading-[52px] tracking-[-0.03em] font-extrabold text-white text-balance"
+          />
 
           <TextMaskReveal immediate delay={100}>
             <p className="font-body text-[14px] sm:text-[16px] leading-[22px] sm:leading-[26px] text-white/80 max-w-xl text-pretty">

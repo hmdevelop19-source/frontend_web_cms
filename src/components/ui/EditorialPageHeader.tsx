@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Breadcrumbs from '../Breadcrumbs';
-import { TextMaskReveal } from '../motion/ScrollEffects';
+import { SplitTextReveal, TextMaskReveal } from '../motion/ScrollEffects';
 
 interface BreadcrumbItem {
   label: string;
@@ -52,11 +52,13 @@ export default function EditorialPageHeader({
               </span>
             </TextMaskReveal>
 
-            <TextMaskReveal immediate delay={60}>
-              <h1 className="font-display text-[32px] leading-[38px] tracking-[-0.03em] sm:text-[46px] sm:leading-[52px] font-extrabold text-white text-balance">
-                {title}
-              </h1>
-            </TextMaskReveal>
+            <SplitTextReveal
+              as="h1"
+              text={title}
+              immediate
+              delay={40}
+              className="font-display text-[32px] leading-[38px] tracking-[-0.03em] sm:text-[46px] sm:leading-[52px] font-extrabold text-white text-balance"
+            />
 
             {breadcrumbs && breadcrumbs.length > 0 && (
               <Breadcrumbs items={breadcrumbs} variant="light" className="!mb-0" />

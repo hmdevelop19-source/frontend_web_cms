@@ -297,7 +297,7 @@ export default function PublicLayout() {
           isTransparentHeroNav
             ? 'fixed top-3 sm:top-5 inset-x-0 px-5 sm:px-10'
             : hasHeroBanner
-            ? 'fixed top-0 inset-x-0 bg-[#0B4F3C]/95 backdrop-blur-xl border-b border-white/10 shadow-[0_10px_30px_-10px_rgba(7,58,44,0.4)]'
+            ? 'header-sticky-enter fixed top-0 inset-x-0 bg-[#0B4F3C]/95 backdrop-blur-xl border-b border-white/10 shadow-[0_10px_30px_-10px_rgba(7,58,44,0.4)]'
             : 'sticky top-0 inset-x-0 bg-[#0B4F3C]/95 backdrop-blur-xl border-b border-white/10 shadow-[0_10px_30px_-10px_rgba(7,58,44,0.35)]'
         }`}
       >

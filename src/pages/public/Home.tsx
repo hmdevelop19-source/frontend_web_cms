@@ -48,6 +48,7 @@ import {
   BentoSpotlightCard,
   CurtainReveal,
   ParallaxFrame,
+  SplitTextReveal,
   TextMaskReveal,
 } from '../../components/motion/ScrollEffects';
 import type { Agenda, Announcement, HomeData, Post } from '../../types';
@@ -442,11 +443,13 @@ export default function Home() {
               </span>
             </TextMaskReveal>
 
-            <TextMaskReveal immediate delay={40}>
-              <h1 className="font-display text-[32px] leading-[38px] sm:text-[48px] sm:leading-[54px] lg:text-[62px] lg:leading-[68px] tracking-[-0.03em] font-extrabold text-white text-balance drop-shadow-sm">
-                {heroTitle}
-              </h1>
-            </TextMaskReveal>
+            <SplitTextReveal
+              as="h1"
+              text={heroTitle}
+              immediate
+              delay={30}
+              className="font-display text-[32px] leading-[38px] sm:text-[48px] sm:leading-[54px] lg:text-[62px] lg:leading-[68px] tracking-[-0.03em] font-extrabold text-white text-balance drop-shadow-sm"
+            />
 
             <TextMaskReveal immediate delay={80}>
               <p className="font-body text-[15px] leading-[23px] sm:text-[17px] sm:leading-[27px] text-white/85 text-pretty max-w-[640px]">
@@ -546,9 +549,11 @@ export default function Home() {
             <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
               Kabar &amp; Prestasi Terkini
             </span>
-            <h2 className="font-display text-[32px] sm:text-[46px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary">
-              Warta Pesantren
-            </h2>
+            <SplitTextReveal
+              as="h2"
+              text="Warta Pesantren"
+              className="font-display text-[32px] sm:text-[46px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary"
+            />
             <p className="font-body text-[15px] sm:text-[16px] leading-[25px] text-on-surface-muted text-pretty">
               Ikuti kabar terbaru, prestasi santri, kajian ilmiah, dan perkembangan kegiatan di PP. Miftahul Ulum Panyeppen.
             </p>
@@ -573,16 +578,18 @@ export default function Home() {
                     className="group h-full rounded-[22px] bg-surface border border-[#0B4F3C]/12 p-4 sm:p-5 shadow-[0_10px_30px_-15px_rgba(11,79,60,0.08)] hover:shadow-[0_18px_40px_-14px_rgba(11,79,60,0.14)] hover:-translate-y-1 transition-all duration-150 flex flex-col gap-md"
                   >
                     <div className="image-shine rounded-2xl overflow-hidden bg-surface-subtle aspect-[16/10] relative">
-                      {coverUrl ? (
-                        <img
-                          src={coverUrl}
-                          alt={post.title}
-                          loading="lazy"
-                          className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
-                        />
-                      ) : (
-                        <EditorialCover title={post.category?.name || 'Warta Pesantren'} variant={idx} />
-                      )}
+                      <CurtainReveal delay={idx * 40} className="w-full h-full">
+                        {coverUrl ? (
+                          <img
+                            src={coverUrl}
+                            alt={post.title}
+                            loading="lazy"
+                            className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+                          />
+                        ) : (
+                          <EditorialCover title={post.category?.name || 'Warta Pesantren'} variant={idx} />
+                        )}
+                      </CurtainReveal>
                       <span className="absolute top-3 left-3 inline-flex items-center rounded-full bg-champagne-gold text-[#073A2C] px-3 py-1 font-label text-[11px] font-bold uppercase tracking-wide shadow-sm">
                         {post.category?.name || 'News Pesantren'}
                       </span>
@@ -638,9 +645,11 @@ export default function Home() {
             <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
               {whyEyebrow}
             </span>
-            <h2 className="font-display text-[30px] sm:text-[44px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary">
-              {whyTitle}
-            </h2>
+            <SplitTextReveal
+              as="h2"
+              text={whyTitle}
+              className="font-display text-[30px] sm:text-[44px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary"
+            />
             <p className="font-body text-[15px] sm:text-[16px] leading-[25px] text-on-surface-muted text-pretty">
               {whySubtitle}
             </p>
@@ -781,9 +790,11 @@ export default function Home() {
                   <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
                     Informasi Resmi
                   </span>
-                  <h2 className="font-display text-[28px] sm:text-[36px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary">
-                    Pengumuman &amp; Maklumat
-                  </h2>
+                  <SplitTextReveal
+                    as="h2"
+                    text="Pengumuman & Maklumat"
+                    className="font-display text-[28px] sm:text-[36px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary"
+                  />
                 </div>
 
                 <Link
@@ -868,9 +879,11 @@ export default function Home() {
                 <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
                   Masehi &amp; Hijriah
                 </span>
-                <h2 className="font-display text-[28px] sm:text-[36px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary">
-                  Kalender Agenda
-                </h2>
+                <SplitTextReveal
+                  as="h2"
+                  text="Kalender Agenda"
+                  className="font-display text-[28px] sm:text-[36px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary"
+                />
               </BentoReveal>
 
               <BentoReveal delay={100}>
@@ -888,9 +901,11 @@ export default function Home() {
             <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
               {philosophyEyebrow}
             </span>
-            <h2 className="font-display text-[32px] sm:text-[46px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary">
-              {philosophyTitle}
-            </h2>
+            <SplitTextReveal
+              as="h2"
+              text={philosophyTitle}
+              className="font-display text-[32px] sm:text-[46px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary"
+            />
             <p className="font-body text-[15px] sm:text-[16px] leading-[25px] text-on-surface-muted text-pretty">
               {philosophySubtitle}
             </p>
@@ -900,11 +915,11 @@ export default function Home() {
             {philosophyCards.map((card, idx) => {
               const Icon = card.iconComponent;
               return (
-                <BentoReveal key={`${card.to}-${idx}`} delay={idx * 40}>
+                <CurtainReveal key={`${card.to}-${idx}`} delay={idx * 40}>
                   <Link
                     to={card.to}
                     data-cursor="view"
-                    className="group relative block h-[340px] sm:h-[380px] rounded-[24px] overflow-hidden bg-[#073A2C] shadow-[0_18px_40px_-18px_rgba(11,79,60,0.28)]"
+                    className="image-shine group relative block h-[340px] sm:h-[380px] rounded-[24px] overflow-hidden bg-[#073A2C] shadow-[0_18px_40px_-18px_rgba(11,79,60,0.28)]"
                   >
                     <img
                       src={card.img}
@@ -930,7 +945,7 @@ export default function Home() {
                         <span className="inline-flex items-center gap-1.5 font-display text-[13px] font-bold text-champagne-gold pt-xs">
                           <span>Selengkapnya</span>
                           <ArrowRight
-                            className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                            className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-1"
                             strokeWidth={2}
                             aria-hidden="true"
                           />
@@ -938,7 +953,7 @@ export default function Home() {
                       </div>
                     </div>
                   </Link>
-                </BentoReveal>
+                </CurtainReveal>
               );
             })}
           </div>
@@ -953,9 +968,11 @@ export default function Home() {
               <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
                 {recognitionEyebrow}
               </span>
-              <h2 className="font-display text-[30px] sm:text-[44px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary">
-                {recognitionTitle}
-              </h2>
+              <SplitTextReveal
+                as="h2"
+                text={recognitionTitle}
+                className="font-display text-[30px] sm:text-[44px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary"
+              />
               <p className="font-body text-[15px] sm:text-[16px] leading-[25px] text-on-surface-muted text-pretty">
                 {recognitionSubtitle}
               </p>
@@ -1026,9 +1043,11 @@ export default function Home() {
                   <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
                     Sarana &amp; Prasarana
                   </span>
-                  <h2 className="font-display text-[28px] sm:text-[38px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary">
-                    Fasilitas Pesantren
-                  </h2>
+                  <SplitTextReveal
+                    as="h2"
+                    text="Fasilitas Pesantren"
+                    className="font-display text-[28px] sm:text-[38px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary"
+                  />
                 </div>
                 <Link
                   to="/fasilitas"
@@ -1047,18 +1066,20 @@ export default function Home() {
                   <BentoReveal key={facility.id} delay={i * 40} className="min-w-[82%] sm:min-w-0 snap-center">
                     <BentoSpotlightCard className="rounded-[22px] bg-surface border border-[#0B4F3C]/12 shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] overflow-hidden flex flex-col h-full group p-4">
                       <div className="image-shine h-48 rounded-2xl bg-surface-subtle relative overflow-hidden">
-                        {facility.image_url ? (
-                          <img
-                            src={facility.image_url}
-                            alt={facility.title}
-                            loading="lazy"
-                            className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-primary/25">
-                            <Building2 className="w-12 h-12" strokeWidth={1.25} />
-                          </div>
-                        )}
+                        <CurtainReveal delay={i * 40} className="w-full h-full">
+                          {facility.image_url ? (
+                            <img
+                              src={facility.image_url}
+                              alt={facility.title}
+                              loading="lazy"
+                              className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-primary/25">
+                              <Building2 className="w-12 h-12" strokeWidth={1.25} />
+                            </div>
+                          )}
+                        </CurtainReveal>
                       </div>
                       <div className="pt-md px-1 pb-1 flex flex-col flex-1 justify-between gap-sm">
                         <div className="flex flex-col gap-xs">
@@ -1090,9 +1111,11 @@ export default function Home() {
               <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-on-surface/75">
                 {quickEyebrow}
               </span>
-              <h2 className="font-display text-[26px] sm:text-[34px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary mt-1">
-                {quickTitle}
-              </h2>
+              <SplitTextReveal
+                as="h2"
+                text={quickTitle}
+                className="font-display text-[26px] sm:text-[34px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary mt-1"
+              />
             </BentoReveal>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-md">
@@ -1150,11 +1173,15 @@ export default function Home() {
                 <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
                   {activeLeader ? 'Sambutan Pengasuh' : 'Penerimaan & Layanan Santri'}
                 </span>
-                <h2 className="font-display text-[30px] sm:text-[44px] leading-[1.12] tracking-[-0.03em] font-extrabold text-white mt-2">
-                  {activeLeader
-                    ? activeLeader.name
-                    : 'Bergabung Bersama Generasi Berakhlak & Berdaya Saing'}
-                </h2>
+                <SplitTextReveal
+                  as="h2"
+                  text={
+                    activeLeader
+                      ? activeLeader.name
+                      : 'Bergabung Bersama Generasi Berakhlak & Berdaya Saing'
+                  }
+                  className="font-display text-[30px] sm:text-[44px] leading-[1.12] tracking-[-0.03em] font-extrabold text-white mt-2"
+                />
                 <p className="font-body text-[15px] sm:text-[17px] leading-[27px] text-white/85 mt-md max-w-[600px]">
                   “
                   {activeLeader?.message ||
@@ -1210,9 +1237,11 @@ export default function Home() {
                 <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
                   Testimoni &amp; Jejak Alumni
                 </span>
-                <h2 className="font-display text-[30px] sm:text-[44px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary">
-                  Suara Alumni Panyeppen
-                </h2>
+                <SplitTextReveal
+                  as="h2"
+                  text="Suara Alumni Panyeppen"
+                  className="font-display text-[30px] sm:text-[44px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary"
+                />
               </BentoReveal>
 
               <div className="flex overflow-x-auto md:grid md:grid-cols-3 gap-lg pb-sm md:pb-0 -mx-md px-md md:mx-0 md:px-0 snap-x snap-mandatory scrollbar-hide">
@@ -1260,9 +1289,11 @@ export default function Home() {
                 <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
                   Video Profil &amp; Kajian
                 </span>
-                <h2 className="font-display text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary">
-                  Sinema Pesantren
-                </h2>
+                <SplitTextReveal
+                  as="h2"
+                  text="Sinema Pesantren"
+                  className="font-display text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary"
+                />
               </BentoReveal>
 
               <BentoReveal delay={80}>
@@ -1345,9 +1376,11 @@ export default function Home() {
                   <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
                     Dokumentasi Visual
                   </span>
-                  <h2 className="font-display text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary">
-                    Lensa Pesantren
-                  </h2>
+                  <SplitTextReveal
+                    as="h2"
+                    text="Lensa Pesantren"
+                    className="font-display text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary"
+                  />
                 </div>
 
                 <Link
@@ -1409,9 +1442,11 @@ export default function Home() {
                     <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
                       Lokasi &amp; Call Center
                     </span>
-                    <h2 className="font-display text-[26px] font-extrabold text-white mt-1">
-                      Kunjungi &amp; Silaturahmi
-                    </h2>
+                    <SplitTextReveal
+                      as="h2"
+                      text="Kunjungi & Silaturahmi"
+                      className="font-display text-[26px] font-extrabold text-white mt-1"
+                    />
                   </div>
 
                   <div className="space-y-md">
@@ -1483,9 +1518,11 @@ export default function Home() {
                 <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
                   Hubungi Kami
                 </span>
-                <h2 className="font-display text-[28px] sm:text-[38px] leading-[1.15] tracking-[-0.03em] font-extrabold text-primary mt-1">
-                  Kirim Pesan Langsung
-                </h2>
+                <SplitTextReveal
+                  as="h2"
+                  text="Kirim Pesan Langsung"
+                  className="font-display text-[28px] sm:text-[38px] leading-[1.15] tracking-[-0.03em] font-extrabold text-primary mt-1"
+                />
                 <p className="font-body text-[14px] sm:text-[15px] text-on-surface-muted mt-xs mb-xl">
                   Sampaikan pertanyaan pendaftaran, jadwal kunjungan, atau informasi layanan pesantren.
                 </p>
