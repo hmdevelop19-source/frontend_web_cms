@@ -26,9 +26,11 @@ export default function PageDetail() {
 
   if (isLoading) {
     return (
-      <div className="bg-surface-canvas min-h-screen py-2xl">
-        <div className="max-w-[960px] mx-auto px-md sm:px-xl space-y-lg">
-          <Skeleton height="160px" className="rounded-2xl" />
+      <div className="bg-surface min-h-screen pb-section">
+        <div className="px-3 sm:px-6 pt-3 sm:pt-5">
+          <div className="rounded-[24px] sm:rounded-[34px] h-56 bg-[#0B4F3C] animate-pulse" />
+        </div>
+        <div className="max-w-[960px] mx-auto px-md sm:px-xl py-2xl space-y-lg">
           <Skeleton height="360px" className="rounded-2xl" />
         </div>
       </div>
@@ -37,18 +39,21 @@ export default function PageDetail() {
 
   if (error || !page) {
     return (
-      <div className="min-h-[65vh] bg-surface-canvas flex flex-col items-center justify-center text-center px-md py-3xl">
-        <h1 className="font-headline text-[28px] font-semibold text-on-surface mb-sm">Halaman Tidak Ditemukan</h1>
-        <p className="font-body text-[15px] text-on-surface-muted mb-lg">
-          Halaman profil yang Anda cari tidak tersedia.
-        </p>
-        <Link
-          to="/profil"
-          className="inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-xl py-2.5 font-label text-[14px] font-medium hover:bg-primary-hover transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-          <span>Kembali ke Profil</span>
-        </Link>
+      <div className="bg-surface min-h-screen pb-section">
+        <div className="h-24 bg-[#0B4F3C] w-full" aria-hidden="true" />
+        <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-md py-3xl">
+          <h1 className="font-headline text-[28px] font-semibold text-on-surface mb-sm">Halaman Tidak Ditemukan</h1>
+          <p className="font-body text-[15px] text-on-surface-muted mb-lg">
+            Halaman profil yang Anda cari tidak tersedia.
+          </p>
+          <Link
+            to="/profil"
+            className="inline-flex items-center gap-xs rounded-xl bg-primary text-on-primary px-xl py-2.5 font-display text-[14px] font-bold hover:bg-primary-hover transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+            <span>Kembali ke Profil</span>
+          </Link>
+        </div>
       </div>
     );
   }

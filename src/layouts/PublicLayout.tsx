@@ -264,7 +264,12 @@ export default function PublicLayout() {
     '/artikel',
     '/kajian',
   ]);
-  const hasHeroBanner = HERO_BANNER_PATHS.has(location.pathname);
+  const hasHeroBanner =
+    HERO_BANNER_PATHS.has(location.pathname) ||
+    location.pathname.startsWith('/berita/') ||
+    location.pathname.startsWith('/news-pesantren/') ||
+    location.pathname.startsWith('/artikel/') ||
+    location.pathname.startsWith('/profil/');
   const isTransparentHeroNav = hasHeroBanner && !isScrolled;
 
   const isRouteActive = (path: string, hasChildren = false) => {
