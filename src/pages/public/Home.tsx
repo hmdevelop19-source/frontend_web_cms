@@ -278,15 +278,11 @@ export default function Home() {
   if (isLoading) {
     return (
       <div className="bg-surface min-h-screen px-3 sm:px-6 pt-3 sm:pt-5 pb-2xl">
-        <div className="rounded-[26px] sm:rounded-[36px] min-h-[640px] sm:min-h-[740px] lg:min-h-[calc(100vh-36px)] xl:min-h-[820px] bg-[#0B4F3C] flex flex-col items-center justify-center p-lg gap-md animate-pulse">
-          <div className="w-40 h-4 rounded-full bg-white/15" />
-          <div className="w-3/4 max-w-xl h-12 rounded-2xl bg-white/15" />
-          <div className="w-1/2 max-w-md h-5 rounded-xl bg-white/10" />
-        </div>
-        <div className="max-w-[1260px] mx-auto px-md sm:px-xl pt-2xl grid grid-cols-1 md:grid-cols-3 gap-lg">
-          <Skeleton height="320px" className="rounded-2xl" />
-          <Skeleton height="320px" className="rounded-2xl" />
-          <Skeleton height="320px" className="rounded-2xl" />
+        <div className="rounded-[26px] sm:rounded-[36px] min-h-[640px] sm:min-h-[740px] lg:min-h-[calc(100vh-36px)] xl:min-h-[820px] bg-[#073A2C] flex flex-col items-center justify-center p-lg gap-sm">
+          <div className="w-10 h-10 rounded-full border-2 border-white/15 border-t-champagne-gold animate-spin" />
+          <p className="font-label text-[12px] font-semibold tracking-[0.14em] uppercase text-champagne-gold/90">
+            Menyiapkan Beranda...
+          </p>
         </div>
       </div>
     );
