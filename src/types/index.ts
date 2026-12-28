@@ -151,6 +151,39 @@ export interface Settings {
   sidebar_banner_image?: string;
   header_logo_style?: 'logo_name' | 'landscape';
   site_logo_landscape?: string;
+  header_button_label?: string;
+  header_button_url?: string;
+  home_why_eyebrow?: string;
+  home_why_title?: string;
+  home_why_subtitle?: string;
+  home_stat_santri_desc?: string;
+  home_stat_asatidz_desc?: string;
+  home_stat_alumni_desc?: string;
+  home_stat_institusi_desc?: string;
+  home_philosophy_eyebrow?: string;
+  home_philosophy_title?: string;
+  home_philosophy_subtitle?: string;
+  home_philosophy_cards?: string;
+  home_quick_eyebrow?: string;
+  home_quick_title?: string;
+  home_quick_links?: string;
+  home_recognition_eyebrow?: string;
+  home_recognition_title?: string;
+  home_recognition_subtitle?: string;
+}
+
+export interface Recognition {
+  id: number;
+  title: string;
+  subtitle?: string;
+  logo_path?: string;
+  image_id?: number | null;
+  logo_url?: string | null;
+  link_url?: string;
+  sort_order: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface Banner {
@@ -178,6 +211,7 @@ export interface HomeData {
   };
   gallery: Media[];
   facilities: Facility[];
+  recognitions?: Recognition[];
 }
 
 export interface ContactMessage {

@@ -43,6 +43,7 @@ const Profile = lazy(() => import('../pages/admin/Profile'));
 const ContactMessages = lazy(() => import('../pages/admin/ContactMessages'));
 const LeadersManager = lazy(() => import('../pages/admin/LeadersManager'));
 const Testimonials = lazy(() => import('../pages/admin/Testimonials'));
+const RecognitionsManager = lazy(() => import('../pages/admin/RecognitionsManager'));
 
 // Lazy Loaded Pages - Public
 const Home = lazy(() => import('../pages/public/Home'));
@@ -104,6 +105,7 @@ const ProfilePage = Loadable(Profile);
 const ContactMessagesPage = Loadable(ContactMessages);
 const LeadersManagerPage = Loadable(LeadersManager);
 const TestimonialsPage = Loadable(Testimonials);
+const RecognitionsManagerPage = Loadable(RecognitionsManager);
 
 const HomePage = Loadable(Home);
 const ProfilPage = Loadable(Profil);
@@ -194,6 +196,7 @@ export const router = createBrowserRouter([
           { path: 'contact-messages', element: <ContactMessagesPage /> },
           { path: 'leaders', element: <LeadersManagerPage /> },
           { path: 'testimonials', element: <TestimonialsPage /> },
+          { path: 'recognitions', element: <RecognitionsManagerPage /> },
         ],
       },
     ],

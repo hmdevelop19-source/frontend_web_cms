@@ -23,6 +23,7 @@ import {
   History,
   Quote,
   Building2,
+  Award,
   ChevronDown,
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
@@ -316,6 +317,19 @@ export default function AdminLayout() {
                 }`}
               />
               Fasilitas Pesantren
+            </Link>
+
+            <Link
+              to="/admin/recognitions"
+              onClick={closeMobileMenu}
+              className={`${navItemClass} ${isActive('/admin/recognitions')}`}
+            >
+              <Award
+                className={`w-[17px] h-[17px] ${
+                  location.pathname.startsWith('/admin/recognitions') ? 'text-champagne-gold' : ''
+                }`}
+              />
+              Recognition Pondok
             </Link>
 
             <div className="pt-5 pb-1.5">
