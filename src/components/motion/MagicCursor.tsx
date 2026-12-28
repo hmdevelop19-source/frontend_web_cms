@@ -5,17 +5,19 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 type CursorMode = 'default' | 'interactive' | 'play' | 'view' | 'drag';
 
 /**
- * Lightweight GPU-accelerated custom cursor inspired by Thursina IIBS.
- * Runs only on fine-pointer desktop devices, uses translate3d, and pauses rAF when idle.
+ * Thursina-style single-dot MagicCursor (.cb-cursor):
+ * Crisp champagne-gold follower that smoothly trails pointer movement,
+ * scales down cleanly over links/buttons, pulses on click, and expands into
+ * frosted glass contextual badges on [data-cursor="play|view|drag"].
  */
 export default function MagicCursor() {
   const reducedMotion = usePrefersReducedMotion();
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const [mode, setMode] = useState<CursorMode>('default');
 
-  const dotRef = useRef<HTMLDivElement>(null);
-  const badgeRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (reducedMotion || typeof window === 'undefined') return;
@@ -31,10 +33,8 @@ export default function MagicCursor() {
 
     let mouseX = -100;
     let mouseY = -100;
-    let dotX = -100;
-    let dotY = -100;
-    let badgeX = -100;
-    let badgeY = -100;
+    let posX = -100;
+    let posY = -100;
     let rafId: number | null = null;
     let lastMode: CursorMode = 'default';
 
@@ -59,24 +59,14 @@ export default function MagicCursor() {
     };
 
     const tick = () => {
-      dotX += (mouseX - dotX) * 0.35;
-      dotY += (mouseY - dotY) * 0.35;
-      badgeX += (mouseX - badgeX) * 0.18;
-      badgeY += (mouseY - badgeY) * 0.18;
+      posX += (mouseX - posX) * 0.42;
+      posY += (mouseY - posY) * 0.42;
 
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate3d(${dotX}px, ${dotY}px, 0)`;
-      }
-      if (badgeRef.current) {
-        badgeRef.current.style.transform = `translate3d(${badgeX}px, ${badgeY}px, 0)`;
+      if (cursorRef.current) {
+        cursorRef.current.style.transform = `translate3d(${posX}px, ${posY}px, 0)`;
       }
 
-      const settled =
-        Math.abs(mouseX - badgeX) < 0.15 &&
-        Math.abs(mouseY - badgeY) < 0.15 &&
-        Math.abs(mouseX - dotX) < 0.15 &&
-        Math.abs(mouseY - dotY) < 0.15;
-
+      const settled = Math.abs(mouseX - posX) < 0.15 && Math.abs(mouseY - posY) < 0.15;
       if (!settled) {
         rafId = window.requestAnimationFrame(tick);
       } else {
@@ -100,13 +90,21 @@ export default function MagicCursor() {
 
     const handleMouseLeave = () => {
       setVisible(false);
+      setPressed(false);
     };
 
+    const handleMouseDown = () => setPressed(true);
+    const handleMouseUp = () => setPressed(false);
+
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    window.addEventListener('mousedown', handleMouseDown, { passive: true });
+    window.addEventListener('mouseup', handleMouseUp, { passive: true });
     document.addEventListener('mouseleave', handleMouseLeave);
 
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('mouseup', handleMouseUp);
       document.removeEventListener('mouseleave', handleMouseLeave);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
@@ -120,39 +118,32 @@ export default function MagicCursor() {
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9999] overflow-hidden">
-      {/* Outer ring / frosted contextual badge */}
       <div
-        ref={badgeRef}
-        className={`fixed top-0 left-0 -ml-7 -mt-7 w-14 h-14 flex items-center justify-center transition-opacity duration-200 will-change-transform ${
+        ref={cursorRef}
+        className={`fixed top-0 left-0 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-opacity duration-150 will-change-transform ${
           visible ? 'opacity-100' : 'opacity-0'
         }`}
       >
         {isPlay ? (
-          <div className="w-14 h-14 rounded-full bg-white/85 backdrop-blur-md border border-white/60 shadow-[0_12px_32px_rgba(7,58,44,0.28)] flex items-center justify-center text-[#073A2C] scale-100 transition-transform duration-200">
+          <div className="w-14 h-14 rounded-full bg-white/88 backdrop-blur-md border border-white/60 shadow-[0_12px_32px_rgba(7,58,44,0.28)] flex items-center justify-center text-[#073A2C] scale-100 transition-transform duration-150">
             <Play className="w-5 h-5 ml-0.5 fill-current" strokeWidth={1.75} />
           </div>
         ) : isPill ? (
-          <div className="px-3.5 py-1.5 rounded-full bg-[#073A2C]/85 backdrop-blur-md border border-white/25 text-white font-display text-[11px] font-bold tracking-wide uppercase shadow-lg">
+          <div className="px-4 py-1.5 rounded-full bg-[#073A2C]/90 backdrop-blur-md border border-champagne-gold/40 text-white font-display text-[11px] font-bold tracking-wider uppercase shadow-lg transition-transform duration-150">
             {mode === 'drag' ? 'Geser' : 'Lihat'}
           </div>
         ) : (
           <div
-            className={`rounded-full border transition-all duration-200 ${
-              isInteractive
-                ? 'w-10 h-10 border-champagne-gold/70 bg-champagne-gold/12'
-                : 'w-7 h-7 border-champagne-gold/45 bg-transparent'
+            className={`rounded-full bg-champagne-gold shadow-[0_0_12px_rgba(197,160,71,0.5)] transition-all duration-150 ${
+              pressed
+                ? 'w-3.5 h-3.5 scale-125 opacity-95'
+                : isInteractive
+                ? 'w-2.5 h-2.5 scale-0 opacity-0'
+                : 'w-2.5 h-2.5 scale-100 opacity-100'
             }`}
           />
         )}
       </div>
-
-      {/* Primary crisp Champagne Gold dot follower (hidden inside Play badge) */}
-      <div
-        ref={dotRef}
-        className={`fixed top-0 left-0 -ml-1 -mt-1 w-2 h-2 rounded-full bg-champagne-gold shadow-[0_0_8px_rgba(197,160,71,0.55)] transition-opacity duration-150 will-change-transform ${
-          visible && !isPlay && !isPill ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
     </div>
   );
 }

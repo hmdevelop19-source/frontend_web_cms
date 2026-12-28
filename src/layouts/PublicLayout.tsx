@@ -293,7 +293,7 @@ export default function PublicLayout() {
       <MagicCursor />
       {/* 1. Unified Transparent-Over-Hero -> Solid Deep Emerald Sticky Navbar */}
       <header
-        className={`z-50 transition-all duration-300 ${
+        className={`z-50 transition-all duration-200 ${
           isTransparentHeroNav
             ? 'fixed top-3 sm:top-5 inset-x-0 px-5 sm:px-10'
             : hasHeroBanner
@@ -302,7 +302,7 @@ export default function PublicLayout() {
         }`}
       >
         <div
-          className={`max-w-[1260px] mx-auto flex items-center justify-between gap-md lg:gap-lg transition-all duration-300 ${
+          className={`max-w-[1260px] mx-auto flex items-center justify-between gap-md lg:gap-lg transition-all duration-200 ${
             isTransparentHeroNav
               ? 'px-3 sm:px-6 h-16 sm:h-[74px] border-b border-white/20'
               : 'px-md sm:px-xl h-16 sm:h-[70px]'
@@ -393,7 +393,7 @@ export default function PublicLayout() {
 
                   {hasChildren && (
                     <div
-                      className={`absolute top-full left-1/2 -translate-x-1/2 pt-3 transition-all duration-200 origin-top ${
+                      className={`absolute top-full left-1/2 -translate-x-1/2 pt-3 transition-all duration-150 origin-top ${
                         activeDropdown === item.id
                           ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
                           : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
@@ -471,7 +471,7 @@ export default function PublicLayout() {
 
       {/* Mobile Drawer Menu (Thursina Gold-Accented Accordion Drawer) */}
       <div
-        className={`fixed inset-0 z-[60] lg:hidden transition-opacity duration-300 ${
+        className={`fixed inset-0 z-[60] lg:hidden transition-opacity duration-200 ${
           isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >
@@ -480,7 +480,7 @@ export default function PublicLayout() {
           onClick={() => setIsMobileMenuOpen(false)}
         />
         <div
-          className={`absolute top-0 right-0 w-[86%] max-w-sm h-full bg-[#0B4F3C] text-white border-l border-white/10 shadow-2xl transition-transform duration-300 ease-out flex flex-col ${
+          className={`absolute top-0 right-0 w-[86%] max-w-sm h-full bg-[#0B4F3C] text-white border-l border-white/10 shadow-2xl transition-transform duration-200 ease-out flex flex-col ${
             isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >

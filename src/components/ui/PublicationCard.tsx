@@ -23,10 +23,10 @@ export default function PublicationCard({ post, index, basePath = '/berita' }: P
     'Klik untuk membaca detail selengkapnya mengenai kabar terbaru pesantren.';
 
   return (
-    <BentoReveal delay={index * 40} className="h-full">
+    <BentoReveal delay={index * 30} className="h-full">
       <Link
         to={`${basePath}/${post.slug}`}
-        className="group rounded-2xl bg-surface border border-outline-subtle shadow-[0_12px_36px_-12px_rgba(29,29,31,0.06)] hover:shadow-[0_18px_44px_-12px_rgba(11,79,60,0.12)] hover:-translate-y-0.5 overflow-hidden flex flex-col h-full transition-all duration-200"
+        className="group rounded-2xl bg-surface border border-outline-subtle shadow-[0_12px_36px_-12px_rgba(29,29,31,0.06)] hover:shadow-[0_18px_44px_-12px_rgba(11,79,60,0.12)] hover:-translate-y-0.5 overflow-hidden flex flex-col h-full transition-all duration-150"
       >
         <div className="image-shine relative overflow-hidden bg-surface-subtle h-52">
           {imgPath ? (
@@ -34,7 +34,7 @@ export default function PublicationCard({ post, index, basePath = '/berita' }: P
               src={getImageUrl(imgPath)}
               alt={post.title}
               loading="lazy"
-              className="w-full h-full object-cover block transition-transform duration-500 group-hover:scale-[1.03]"
+              className="w-full h-full object-cover block transition-transform duration-300 ease-out group-hover:scale-[1.03]"
             />
           ) : (
             <EditorialCover title={categoryLabel} variant={index} />

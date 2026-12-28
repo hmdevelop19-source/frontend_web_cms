@@ -46,6 +46,7 @@ import {
   AnimatedCounter,
   BentoReveal,
   BentoSpotlightCard,
+  CurtainReveal,
   ParallaxFrame,
   TextMaskReveal,
 } from '../../components/motion/ScrollEffects';
@@ -158,7 +159,7 @@ export default function Home() {
     if (banners.length > 1) {
       const timer = setInterval(() => {
         setCurrentSlide((prev) => (prev + 1) % banners.length);
-      }, 7000);
+      }, 5000);
       return () => clearInterval(timer);
     }
   }, [banners.length]);
@@ -441,19 +442,19 @@ export default function Home() {
               </span>
             </TextMaskReveal>
 
-            <TextMaskReveal immediate delay={70}>
+            <TextMaskReveal immediate delay={40}>
               <h1 className="font-display text-[32px] leading-[38px] sm:text-[48px] sm:leading-[54px] lg:text-[62px] lg:leading-[68px] tracking-[-0.03em] font-extrabold text-white text-balance drop-shadow-sm">
                 {heroTitle}
               </h1>
             </TextMaskReveal>
 
-            <TextMaskReveal immediate delay={140}>
+            <TextMaskReveal immediate delay={80}>
               <p className="font-body text-[15px] leading-[23px] sm:text-[17px] sm:leading-[27px] text-white/85 text-pretty max-w-[640px]">
                 {heroSubtitle}
               </p>
             </TextMaskReveal>
 
-            <TextMaskReveal immediate delay={200}>
+            <TextMaskReveal immediate delay={120}>
               <div
                 onClick={(e) => e.stopPropagation()}
                 className="flex flex-wrap items-center justify-center gap-sm sm:gap-md pt-xs"
@@ -464,7 +465,7 @@ export default function Home() {
                 >
                   <span>Selengkapnya</span>
                   <ArrowRight
-                    className="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-1"
+                    className="w-4 h-4 transition-transform duration-150 group-hover/btn:translate-x-1"
                     strokeWidth={2.2}
                     aria-hidden="true"
                   />
@@ -472,7 +473,7 @@ export default function Home() {
 
                 <Link
                   to="/profil"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/12 backdrop-blur-md border border-white/25 text-white px-7 py-3.5 font-display text-[14px] sm:text-[15px] font-semibold hover:bg-white/20 transition-colors duration-200"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/12 backdrop-blur-md border border-white/25 text-white px-7 py-3.5 font-display text-[14px] sm:text-[15px] font-semibold hover:bg-white/20 transition-colors duration-150"
                 >
                   <span>Profil Lembaga</span>
                 </Link>
@@ -482,7 +483,7 @@ export default function Home() {
                     type="button"
                     onClick={() => setActiveVideoUrl(modalVideoEmbedUrl)}
                     aria-label="Putar Video Profil Pesantren"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/15 backdrop-blur-md border border-white/30 text-white px-5 py-3.5 font-display text-[14px] font-semibold hover:bg-white hover:text-[#073A2C] transition-colors duration-200"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/15 backdrop-blur-md border border-white/30 text-white px-5 py-3.5 font-display text-[14px] font-semibold hover:bg-white hover:text-[#073A2C] transition-colors duration-150"
                   >
                     <Play className="w-4 h-4 fill-current" strokeWidth={1.75} aria-hidden="true" />
                     <span>Putar Video</span>
@@ -527,7 +528,7 @@ export default function Home() {
                     type="button"
                     onClick={() => setCurrentSlide(idx)}
                     aria-label={`Pilih slide ${idx + 1}`}
-                    className={`h-2 rounded-full transition-all duration-300 ${
+                    className={`h-2 rounded-full transition-all duration-200 ${
                       idx === currentSlide ? 'w-7 bg-champagne-gold' : 'w-2 bg-white/45 hover:bg-white/80'
                     }`}
                   />
@@ -566,10 +567,10 @@ export default function Home() {
                 'Klik untuk membaca selengkapnya mengenai kabar terbaru pesantren.';
 
               return (
-                <BentoReveal key={post.id} delay={idx * 70} className="h-full">
+                <BentoReveal key={post.id} delay={idx * 40} className="h-full">
                   <Link
                     to={`/berita/${post.slug}`}
-                    className="group h-full rounded-[22px] bg-surface border border-[#0B4F3C]/12 p-4 sm:p-5 shadow-[0_10px_30px_-15px_rgba(11,79,60,0.08)] hover:shadow-[0_18px_40px_-14px_rgba(11,79,60,0.14)] hover:-translate-y-1 transition-all duration-200 flex flex-col gap-md"
+                    className="group h-full rounded-[22px] bg-surface border border-[#0B4F3C]/12 p-4 sm:p-5 shadow-[0_10px_30px_-15px_rgba(11,79,60,0.08)] hover:shadow-[0_18px_40px_-14px_rgba(11,79,60,0.14)] hover:-translate-y-1 transition-all duration-150 flex flex-col gap-md"
                   >
                     <div className="image-shine rounded-2xl overflow-hidden bg-surface-subtle aspect-[16/10] relative">
                       {coverUrl ? (
@@ -577,7 +578,7 @@ export default function Home() {
                           src={coverUrl}
                           alt={post.title}
                           loading="lazy"
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                         />
                       ) : (
                         <EditorialCover title={post.category?.name || 'Warta Pesantren'} variant={idx} />
@@ -671,23 +672,23 @@ export default function Home() {
             })()}
 
             {/* Tile 2: Campus Visual Photo */}
-            <BentoReveal delay={60}>
+            <CurtainReveal delay={40}>
               <div className="image-shine group h-full min-h-[240px] rounded-[24px] overflow-hidden border border-[#0B4F3C]/12 bg-surface">
                 <img
                   src={photoOne}
                   alt="Aktivitas Santri PP. Miftahul Ulum Panyeppen"
                   loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                 />
               </div>
-            </BentoReveal>
+            </CurtainReveal>
 
             {/* Tile 3: Stat Asatidz */}
             {(() => {
               const s = statItems[1];
               const Icon = s.icon;
               return (
-                <BentoReveal delay={120}>
+                <BentoReveal delay={80}>
                   <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
                     <div className="flex flex-col gap-sm">
                       <div className="w-12 h-12 rounded-2xl bg-champagne-gold/15 border border-champagne-gold/30 flex items-center justify-center text-champagne-gold">
@@ -707,23 +708,23 @@ export default function Home() {
             })()}
 
             {/* Tile 4: Campus Visual Photo 2 */}
-            <BentoReveal delay={150}>
+            <CurtainReveal delay={100}>
               <div className="image-shine group h-full min-h-[240px] rounded-[24px] overflow-hidden border border-[#0B4F3C]/12 bg-surface">
                 <img
                   src={photoTwo}
                   alt="Lingkungan Asri PP. Miftahul Ulum Panyeppen"
                   loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                 />
               </div>
-            </BentoReveal>
+            </CurtainReveal>
 
             {/* Tile 5: Stat Alumni */}
             {(() => {
               const s = statItems[2];
               const Icon = s.icon;
               return (
-                <BentoReveal delay={180}>
+                <BentoReveal delay={120}>
                   <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
                     <div className="flex flex-col gap-sm">
                       <div className="w-12 h-12 rounded-2xl bg-champagne-gold/15 border border-champagne-gold/30 flex items-center justify-center text-champagne-gold">
@@ -816,7 +817,7 @@ export default function Home() {
                                 src={thumbImg}
                                 alt={item.title}
                                 loading="lazy"
-                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                               />
                             </div>
                           ) : (
@@ -899,7 +900,7 @@ export default function Home() {
             {philosophyCards.map((card, idx) => {
               const Icon = card.iconComponent;
               return (
-                <BentoReveal key={`${card.to}-${idx}`} delay={idx * 70}>
+                <BentoReveal key={`${card.to}-${idx}`} delay={idx * 40}>
                   <Link
                     to={card.to}
                     data-cursor="view"
@@ -909,7 +910,7 @@ export default function Home() {
                       src={card.img}
                       alt={card.title}
                       loading="lazy"
-                      className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                      className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-300 ease-out group-hover:scale-105"
                     />
                     <div
                       aria-hidden="true"
@@ -964,14 +965,14 @@ export default function Home() {
               {recognitions.map((item, idx) => {
                 const logoSrc = item.logo_url || (item.logo_path ? getImageUrl(item.logo_path) : '');
                 const cardInner = (
-                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-6 shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] hover:shadow-[0_18px_40px_-14px_rgba(11,79,60,0.14)] hover:-translate-y-1 transition-all duration-200 flex flex-col items-center text-center justify-between gap-4 group">
+                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-6 shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] hover:shadow-[0_18px_40px_-14px_rgba(11,79,60,0.14)] hover:-translate-y-1 transition-all duration-150 flex flex-col items-center text-center justify-between gap-4 group">
                     <div className="image-shine w-full h-24 rounded-2xl bg-surface-tinted/70 border border-[#0B4F3C]/10 flex items-center justify-center p-4 overflow-hidden">
                       {logoSrc ? (
                         <img
                           src={logoSrc}
                           alt={item.title}
                           loading="lazy"
-                          className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                          className="max-h-full max-w-full object-contain transition-transform duration-300 ease-out group-hover:scale-105"
                         />
                       ) : (
                         <div className="w-14 h-14 rounded-2xl bg-champagne-gold/15 border border-champagne-gold/30 flex items-center justify-center text-champagne-gold">
@@ -1043,7 +1044,7 @@ export default function Home() {
 
               <div className="flex overflow-x-auto sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-lg pb-sm sm:pb-0 -mx-md px-md sm:mx-0 sm:px-0 snap-x snap-mandatory scrollbar-hide">
                 {facilities.slice(0, 6).map((facility, i) => (
-                  <BentoReveal key={facility.id} delay={i * 60} className="min-w-[82%] sm:min-w-0 snap-center">
+                  <BentoReveal key={facility.id} delay={i * 40} className="min-w-[82%] sm:min-w-0 snap-center">
                     <BentoSpotlightCard className="rounded-[22px] bg-surface border border-[#0B4F3C]/12 shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] overflow-hidden flex flex-col h-full group p-4">
                       <div className="image-shine h-48 rounded-2xl bg-surface-subtle relative overflow-hidden">
                         {facility.image_url ? (
@@ -1051,7 +1052,7 @@ export default function Home() {
                             src={facility.image_url}
                             alt={facility.title}
                             loading="lazy"
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                            className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-primary/25">
@@ -1183,7 +1184,7 @@ export default function Home() {
             </div>
 
             <div className="lg:col-span-5">
-              <BentoReveal delay={100}>
+              <CurtainReveal delay={60}>
                 <div className="rounded-[28px] overflow-hidden border border-white/15 bg-[#073A2C] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)] aspect-[4/3] lg:aspect-[5/4]">
                   <ParallaxFrame speed={0.08} scaleRange={0.03} className="w-full h-full">
                     <img
@@ -1193,7 +1194,7 @@ export default function Home() {
                     />
                   </ParallaxFrame>
                 </div>
-              </BentoReveal>
+              </CurtainReveal>
             </div>
           </div>
         </div>
@@ -1283,7 +1284,7 @@ export default function Home() {
                         onError={(e) => {
                           (e.target as HTMLImageElement).src = `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
                         }}
-                        className="w-full h-full object-cover block transition-transform duration-700 group-hover:scale-105"
+                        className="w-full h-full object-cover block transition-transform duration-300 ease-out group-hover:scale-105"
                       />
                     ) : (
                       <img
@@ -1368,7 +1369,7 @@ export default function Home() {
                       : '/hero-panyeppen.jpg';
 
                   return (
-                    <BentoReveal key={item.id} delay={idx * 70}>
+                    <CurtainReveal key={item.id} delay={idx * 40}>
                       <Link
                         to="/galeri"
                         data-cursor="view"
@@ -1384,10 +1385,10 @@ export default function Home() {
                               img.src = '/hero-panyeppen.jpg';
                             }
                           }}
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                         />
                       </Link>
-                    </BentoReveal>
+                    </CurtainReveal>
                   );
                 })}
               </div>
