@@ -19,8 +19,9 @@
 
   --color-surface: #FFFFFF;
   --color-on-surface: #1D1D1F;
-  --color-surface-canvas: #FBFBFD;
+  --color-surface-canvas: #FFFFFF;
   --color-surface-subtle: #F5F5F7;
+  --color-surface-tinted: #EFF6F3;
   --color-on-surface-muted: #6E6E73;
   --color-outline: #E5E5EA;
   --color-outline-subtle: #EFEFF4;
@@ -256,6 +257,92 @@
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+
+  /* Thursina-inspired architectural dot-grid backdrop for tinted alternating sections */
+  .bg-blueprint-pattern {
+    background-color: var(--color-surface-tinted);
+    background-image:
+      radial-gradient(rgba(11, 79, 60, 0.08) 1px, transparent 1px),
+      linear-gradient(to right, rgba(11, 79, 60, 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(11, 79, 60, 0.025) 1px, transparent 1px);
+    background-size: 24px 24px, 72px 72px, 72px 72px;
+  }
+
+  /* Thursina-inspired button with smooth fill-sweep micro-interaction */
+  .btn-thursina {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    transition: transform 0.2s ease, color 0.3s ease;
+  }
+  .btn-thursina::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 0%;
+    background-color: var(--color-primary-hover);
+    transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: -1;
+  }
+  .btn-thursina:hover::after {
+    width: 105%;
+  }
+  .btn-thursina:hover {
+    color: #FFFFFF;
+  }
+
+  .btn-thursina-emerald::after {
+    background-color: var(--color-champagne-gold);
+  }
+  .btn-thursina-emerald:hover {
+    color: #073A2C;
+  }
+
+  /* Diagonal sheen sweep over card thumbnails */
+  .image-shine {
+    position: relative;
+    overflow: hidden;
+  }
+  .image-shine::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.28) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    transform: skewX(-22deg);
+    pointer-events: none;
+    transition: left 0.65s ease;
+  }
+  .group:hover .image-shine::after,
+  .image-shine:hover::after {
+    left: 140%;
+  }
+
+  /* Minimal underline input for split contact card */
+  .thursina-underline-input {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    border-bottom: 1.5px solid #D5DDD9;
+    padding: 0.75rem 0.125rem;
+    font-size: 0.9375rem;
+    color: var(--color-on-surface);
+    transition: border-color 0.2s ease;
+  }
+  .thursina-underline-input:focus {
+    outline: none;
+    border-bottom-color: var(--color-primary);
+  }
+  .thursina-underline-input::placeholder {
+    color: #8A9490;
   }
 }
 

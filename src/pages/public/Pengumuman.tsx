@@ -29,9 +29,9 @@ export default function Announcements() {
 
   const announcements = data?.data || [];
   const pagination = {
-    current_page: data?.current_page || 1,
-    last_page: data?.last_page || 1,
-    total: data?.total || 0,
+    current_page: data?.meta?.current_page ?? data?.current_page ?? 1,
+    last_page: data?.meta?.last_page ?? data?.last_page ?? 1,
+    total: data?.meta?.total ?? data?.total ?? announcements.length,
   };
 
   useEffect(() => {

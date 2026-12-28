@@ -1,19 +1,30 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   ArrowRight,
+  BookOpen,
   Building2,
   Calendar as CalendarIcon,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Compass,
   ExternalLink,
   Globe,
   GraduationCap,
+  History,
   Image as ImageIcon,
+  Loader2,
   Mail,
   MapPin,
+  Megaphone,
+  Newspaper,
   Phone,
   Play,
-  Quote,
+  Send,
+  Star,
+  Target,
   User,
   Users,
   X,
@@ -92,6 +103,17 @@ export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
 
+  // Quick Contact Form state (synced directly to /api/public/contact)
+  const [contactForm, setContactForm] = useState({
+    name: '',
+    email: '',
+    subject: 'Informasi Pendaftaran',
+    message: '',
+  });
+  const [isSendingContact, setIsSendingContact] = useState(false);
+  const [contactSuccess, setContactSuccess] = useState(false);
+  const [contactError, setContactError] = useState<string | null>(null);
+
   const { data: leadersData = [] } = useQuery<LeaderItem[]>({
     queryKey: ['public-leaders'],
     queryFn: async () => {
@@ -148,6 +170,12 @@ export default function Home() {
       ? settings.contact_email
       : 'mediapanyeppen@gmail.com';
 
+  const ctaLabel =
+    settings?.header_button_label && settings.header_button_label !== 'Portal Admin'
+      ? settings.header_button_label
+      : 'Daftar Sekarang';
+  const ctaUrl = settings?.header_button_url || '/kontak';
+
   const activeLeader = useMemo(() => {
     if (!leadersData.length) return null;
     return [...leadersData].sort((a, b) => {
@@ -174,18 +202,37 @@ export default function Home() {
     },
   };
 
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSendingContact(true);
+    setContactError(null);
+    setContactSuccess(false);
+    try {
+      await api.post('/public/contact', contactForm);
+      setContactSuccess(true);
+      setContactForm({ name: '', email: '', subject: 'Informasi Pendaftaran', message: '' });
+    } catch (err: unknown) {
+      const responseErr = err as { response?: { data?: { errors?: Record<string, string[]>; message?: string } } };
+      const errors = responseErr?.response?.data?.errors;
+      if (errors) {
+        const firstError = Object.values(errors).flat()[0];
+        setContactError(firstError || 'Gagal mengirim pesan.');
+      } else {
+        setContactError(responseErr?.response?.data?.message || 'Gagal mengirim pesan. Pastikan pesan minimal 10 karakter.');
+      }
+    } finally {
+      setIsSendingContact(false);
+    }
+  };
+
   if (isLoading) {
     return (
-      <div className="bg-surface-canvas min-h-screen">
-        <div className="max-w-[1200px] mx-auto px-md sm:px-xl pt-2xl pb-lg text-center space-y-md">
-          <Skeleton width="120px" height="28px" className="mx-auto rounded-full" />
-          <Skeleton width="82%" height="56px" className="mx-auto rounded-2xl" />
-          <Skeleton width="58%" height="24px" className="mx-auto rounded-xl" />
-          <div className="flex justify-center gap-md pt-sm">
-            <Skeleton width="144px" height="44px" className="rounded-full" />
-            <Skeleton width="144px" height="44px" className="rounded-full" />
-          </div>
-          <Skeleton height="420px" className="mt-xl rounded-2xl" />
+      <div className="bg-surface min-h-screen px-3 sm:px-6 pt-3 sm:pt-5 pb-2xl">
+        <Skeleton height="580px" className="rounded-[28px] sm:rounded-[36px]" />
+        <div className="max-w-[1200px] mx-auto px-md sm:px-xl pt-2xl grid grid-cols-1 md:grid-cols-3 gap-lg">
+          <Skeleton height="320px" className="rounded-2xl" />
+          <Skeleton height="320px" className="rounded-2xl" />
+          <Skeleton height="320px" className="rounded-2xl" />
         </div>
       </div>
     );
@@ -195,25 +242,25 @@ export default function Home() {
     {
       val: settings?.stats_santri || (data?.stats?.santri && data.stats.santri !== '3.275' ? data.stats.santri : '1.589'),
       label: 'Santri Aktif',
-      desc: 'Putra & Putri',
+      desc: 'Putra & Putri mukim dalam pembinaan adab & kitab.',
       icon: Users,
     },
     {
       val: settings?.stats_asatidz || (data?.stats?.asatidz && data.stats.asatidz !== '214' ? data.stats.asatidz : '120'),
       label: 'Asatidz',
-      desc: 'Tenaga Pendidik',
+      desc: 'Tenaga pendidik berdedikasi di bidang turats & sains.',
       icon: GraduationCap,
     },
     {
       val: settings?.stats_alumni || data?.stats?.alumni || '12.4k',
       label: 'Alumni',
-      desc: 'Tersebar Global',
+      desc: 'Berkiprah di perguruan tinggi & pengabdian masyarakat.',
       icon: Globe,
     },
     {
       val: settings?.stats_institusi || (data?.stats?.institusi && data.stats.institusi !== '6' ? data.stats.institusi : '5'),
       label: 'Institusi',
-      desc: 'Unit Pendidikan',
+      desc: 'Unit pendidikan terpadu dari tingkat dasar hingga tinggi.',
       icon: Building2,
     },
   ];
@@ -226,15 +273,69 @@ export default function Home() {
   const heroSubtitle =
     activeBanner?.subtitle && !isSeededBanner
       ? activeBanner.subtitle
-      : 'Kami menerapkan sistem smart-campus dan pengelolaan lingkungan yang asri demi kenyamanan santri.';
+      : 'Memadukan kedalaman tradisi kitab klasik (turats) dengan tata kelola smart-campus dan lingkungan yang asri.';
+
+  const heroImageUrl =
+    activeBanner?.image_path &&
+    !activeBanner.image_path.includes('photo-1541339907198') &&
+    !activeBanner.image_path.includes('photo-1523050335392')
+      ? getImageUrl(activeBanner.image_path)
+      : '/hero-panyeppen.jpg';
+
+  const photoOne = gallery[0]?.file_path
+    ? getImageUrl(gallery[0].file_path)
+    : facilities[0]?.image_url || '/hero-panyeppen.jpg';
+  const photoTwo = gallery[1]?.file_path
+    ? getImageUrl(gallery[1].file_path)
+    : facilities[1]?.image_url || '/hero-panyeppen.jpg';
 
   const rawVideoUrl = video?.youtube_url || video?.video_url || '';
   const rawVideoId = getYouTubeID(rawVideoUrl);
   const videoId = rawVideoId && rawVideoId !== 'dQw4w9WgXcQ' ? rawVideoId : null;
   const videoUrl = rawVideoId === 'dQw4w9WgXcQ' ? '' : rawVideoUrl;
 
+  const philosophyCards = [
+    {
+      title: 'Sejarah Institusi',
+      subtitle: 'Sanad perjuangan & dedikasi lintas generasi.',
+      to: '/profil/sejarah',
+      img: gallery[0]?.file_path ? getImageUrl(gallery[0].file_path) : '/hero-panyeppen.jpg',
+      icon: BookOpen,
+    },
+    {
+      title: 'Visi Utama',
+      subtitle: 'Mencetak insan berilmu, beradab, dan berwawasan global.',
+      to: '/profil/visi-misi',
+      img: gallery[1]?.file_path ? getImageUrl(gallery[1].file_path) : facilities[0]?.image_url || '/hero-panyeppen.jpg',
+      icon: Target,
+    },
+    {
+      title: 'Misi Strategis',
+      subtitle: 'Otak Amerika, Berhati Ka’bah dalam kurikulum terpadu.',
+      to: '/profil/misi-strategis',
+      img: gallery[2]?.file_path ? getImageUrl(gallery[2].file_path) : facilities[1]?.image_url || '/hero-panyeppen.jpg',
+      icon: Compass,
+    },
+    {
+      title: 'Silsilah Pengasuh',
+      subtitle: 'Jejak kepemimpinan para Masyayikh dari masa ke masa.',
+      to: '/silsilah-pengasuh',
+      img: activeLeader?.photo ? getImageUrl(activeLeader.photo) : '/hero-panyeppen.jpg',
+      icon: History,
+    },
+  ];
+
+  const quickLaunchItems = [
+    { label: 'News Pesantren', desc: 'Berita & Prestasi', to: '/news-pesantren', icon: Newspaper },
+    { label: 'Kalender Agenda', desc: 'Masehi & Hijriah', to: '/agenda', icon: CalendarIcon },
+    { label: 'Pengumuman', desc: 'Maklumat Resmi', to: '/pengumuman', icon: Megaphone },
+    { label: 'Fasilitas Kampus', desc: 'Sarana Santri', to: '/fasilitas', icon: Building2 },
+    { label: 'Lensa Galeri', desc: 'Dokumentasi Foto', to: '/galeri', icon: ImageIcon },
+    { label: 'Layanan Kontak', desc: 'Pendaftaran & Info', to: '/kontak', icon: Phone },
+  ];
+
   return (
-    <div className="bg-surface-canvas w-full">
+    <div className="bg-surface w-full">
       <SEO
         title="Beranda"
         description={
@@ -244,772 +345,1046 @@ export default function Home() {
         structuredData={organizationSchema}
       />
 
-      {/* 2. Hero Section (Apple-style Editorial Framing + Text Masking + Parallax) */}
-      <section id="beranda" className="bg-surface-canvas pt-xl sm:pt-2xl lg:pt-3xl pb-md">
-        <div className="max-w-[1200px] mx-auto px-md sm:px-xl">
-          <div className="max-w-[820px] mx-auto text-center flex flex-col items-center gap-md sm:gap-lg">
-            {/* Eyebrow Badge */}
+      {/* 1. Inset Rounded Full-Bleed Hero Banner (Thursina-Inspired) */}
+      <div id="beranda" className="px-3 sm:px-6 pt-3 sm:pt-5 bg-surface">
+        <section className="relative rounded-[26px] sm:rounded-[36px] overflow-hidden min-h-[540px] sm:min-h-[600px] lg:min-h-[660px] flex items-center justify-center bg-[#073A2C] shadow-[0_28px_70px_-24px_rgba(11,79,60,0.45)] group">
+          <img
+            src={heroImageUrl}
+            alt={activeBanner?.title || 'Lingkungan PP. Miftahul Ulum Panyeppen'}
+            onError={(e) => {
+              const img = e.currentTarget;
+              if (!img.src.endsWith('/hero-panyeppen.jpg')) {
+                img.src = '/hero-panyeppen.jpg';
+              }
+            }}
+            className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-[1.02]"
+          />
+
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-b from-[#041F17]/72 via-[#073A2C]/55 to-[#041F17]/82"
+          />
+
+          {/* Centered Editorial Content */}
+          <div className="relative z-10 max-w-[900px] mx-auto px-md sm:px-xl pt-28 sm:pt-32 pb-20 sm:pb-24 text-center flex flex-col items-center gap-md sm:gap-lg">
             <TextMaskReveal immediate delay={0}>
               <span
                 role="status"
-                className="inline-flex items-center gap-xs rounded-full bg-primary-tint border border-primary-border text-on-primary-tint px-md py-xs font-label text-[13px] font-medium"
+                className="inline-flex items-center gap-2 font-label text-[12px] sm:text-[13px] font-bold tracking-[0.16em] uppercase text-champagne-gold"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" aria-hidden="true" />
-                <span>Info Terkini</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-champagne-gold animate-pulse" aria-hidden="true" />
+                <span>Portal Resmi Pesantren</span>
               </span>
             </TextMaskReveal>
 
-            {/* Masked Display Headline */}
-            <TextMaskReveal immediate delay={80}>
-              <h1 className="font-display text-[32px] leading-[38px] tracking-[-0.03em] sm:text-[44px] sm:leading-[50px] lg:text-[56px] lg:leading-[62px] font-semibold text-on-surface text-balance">
+            <TextMaskReveal immediate delay={70}>
+              <h1 className="font-display text-[32px] leading-[38px] sm:text-[48px] sm:leading-[54px] lg:text-[62px] lg:leading-[68px] tracking-[-0.03em] font-extrabold text-white text-balance drop-shadow-sm">
                 {heroTitle}
               </h1>
             </TextMaskReveal>
 
-            {/* Masked Subtitle */}
-            <TextMaskReveal immediate delay={160}>
-              <p className="font-body text-[15px] leading-[23px] sm:text-[18px] sm:leading-[28px] tracking-[-0.005em] text-on-surface-muted text-pretty max-w-[580px]">
+            <TextMaskReveal immediate delay={140}>
+              <p className="font-body text-[15px] leading-[23px] sm:text-[17px] sm:leading-[27px] text-white/85 text-pretty max-w-[640px]">
                 {heroSubtitle}
               </p>
             </TextMaskReveal>
 
-            {/* Balanced Pill CTAs */}
-            <TextMaskReveal immediate delay={220}>
+            <TextMaskReveal immediate delay={200}>
               <div className="flex flex-wrap items-center justify-center gap-sm sm:gap-md pt-xs">
-                {activeBanner?.link_url ? (
-                  <Link
-                    to={activeBanner.link_url}
-                    className="inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-xl py-2.5 sm:py-3 font-label text-[14px] font-medium hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-all duration-150 active:scale-[0.98]"
-                  >
-                    Selengkapnya
-                  </Link>
-                ) : (
-                  <Link
-                    to="/publikasi"
-                    className="inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-xl py-2.5 sm:py-3 font-label text-[14px] font-medium hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-all duration-150 active:scale-[0.98]"
-                  >
-                    Selengkapnya
-                  </Link>
-                )}
+                <Link
+                  to={activeBanner?.link_url || '/publikasi'}
+                  className="btn-thursina group/btn inline-flex items-center justify-center gap-2.5 rounded-xl bg-champagne-gold text-[#073A2C] px-7 py-3.5 font-display text-[14px] sm:text-[15px] font-bold shadow-[0_14px_30px_-10px_rgba(197,160,71,0.5)]"
+                >
+                  <span>Selengkapnya</span>
+                  <ArrowRight
+                    className="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-1"
+                    strokeWidth={2.2}
+                    aria-hidden="true"
+                  />
+                </Link>
 
                 <Link
                   to="/profil"
-                  className="inline-flex items-center justify-center rounded-full bg-surface text-on-surface border border-outline px-xl py-2.5 sm:py-3 font-label text-[14px] font-medium hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 transition-all duration-150 active:scale-[0.98]"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/12 backdrop-blur-md border border-white/25 text-white px-7 py-3.5 font-display text-[14px] sm:text-[15px] font-semibold hover:bg-white/20 transition-colors duration-200"
                 >
-                  Profil Kami
+                  <span>Profil Lembaga</span>
                 </Link>
               </div>
             </TextMaskReveal>
           </div>
 
-          {/* Rounded Full-Width Editorial Photographic Frame */}
-          <div className="mt-xl sm:mt-2xl rounded-2xl overflow-hidden border border-outline-subtle shadow-[0_24px_60px_-20px_rgba(29,29,31,0.12)] bg-surface-subtle relative group">
-            <div className="relative w-full h-[260px] sm:h-[380px] lg:h-[460px]">
-              <img
-                src={
-                  activeBanner?.image_path &&
-                  !activeBanner.image_path.includes('photo-1541339907198') &&
-                  !activeBanner.image_path.includes('photo-1523050335392')
-                    ? getImageUrl(activeBanner.image_path)
-                    : '/hero-panyeppen.jpg'
-                }
-                alt={activeBanner?.title || 'Lingkungan PP. Miftahul Ulum Panyeppen'}
-                onError={(e) => {
-                  const img = e.currentTarget;
-                  if (!img.src.endsWith('/hero-panyeppen.jpg')) {
-                    img.src = '/hero-panyeppen.jpg';
-                  }
-                }}
-                className="w-full h-full object-cover object-center block"
-              />
-            </div>
-
-            {banners.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setCurrentSlide((prev) => (prev - 1 + banners.length) % banners.length)}
-                  aria-label="Slide sebelumnya"
-                  className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface/85 backdrop-blur-md border border-outline-subtle text-on-surface absolute left-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-150 hover:bg-surface"
-                >
-                  <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrentSlide((prev) => (prev + 1) % banners.length)}
-                  aria-label="Slide berikutnya"
-                  className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface/85 backdrop-blur-md border border-outline-subtle text-on-surface absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-150 hover:bg-surface"
-                >
-                  <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
-                </button>
-                <div className="absolute bottom-4 sm:bottom-14 right-4 sm:right-6 z-20 flex items-center gap-1.5 rounded-full bg-surface/85 backdrop-blur-md border border-outline-subtle px-2.5 py-1.5">
-                  {banners.map((b, idx) => (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => setCurrentSlide(idx)}
-                      aria-label={`Pilih slide ${idx + 1}`}
-                      className={`h-1.5 rounded-full transition-all duration-200 ${
-                        idx === currentSlide ? 'w-5 bg-primary' : 'w-1.5 bg-on-surface-muted/40 hover:bg-on-surface-muted'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Floating Bento Statistics Strip */}
-      <section aria-label="Statistik Pesantren" className="relative z-10 -mt-10 sm:-mt-14 lg:-mt-2xl px-md sm:px-xl">
-        <BentoReveal className="max-w-[1040px] mx-auto">
-          <BentoSpotlightCard className="rounded-xl bg-surface/90 backdrop-blur-xl border border-outline-subtle shadow-[0_20px_50px_-15px_rgba(29,29,31,0.08)] py-lg sm:py-xl px-md sm:px-lg">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-lg lg:gap-y-0 lg:divide-x divide-outline-subtle">
-              {statItems.map((stat, idx) => {
-                const Icon = stat.icon;
-                return (
-                  <div
-                    key={idx}
-                    className="flex flex-col items-center text-center px-sm sm:px-lg py-xs gap-sm"
-                  >
-                    <div className="w-10 h-10 rounded-full bg-primary-tint border border-primary-border flex items-center justify-center text-primary">
-                      <Icon className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
-                    </div>
-                    <div className="flex flex-col items-center gap-0.5">
-                      <span className="font-stat text-[28px] leading-[34px] sm:text-[36px] sm:leading-[42px] tracking-[-0.03em] font-semibold text-on-surface tabular-nums">
-                        <AnimatedCounter value={stat.val} />
-                      </span>
-                      <span className="font-label text-[13px] font-medium text-on-surface">{stat.label}</span>
-                      <span className="font-label text-[12px] font-medium text-on-surface-muted">{stat.desc}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </BentoSpotlightCard>
-        </BentoReveal>
-      </section>
-
-      {/* 4. Asymmetric Bento Grid: Pengumuman & Layanan + Kalender Agenda */}
-      <section className="max-w-[1200px] mx-auto px-md sm:px-xl pt-2xl sm:pt-3xl pb-2xl">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
-          {/* Left Column (~66%): Pengumuman & Layanan */}
-          <div className="lg:col-span-8 flex flex-col gap-lg">
-            <BentoReveal className="flex items-end justify-between gap-md">
-              <div className="flex flex-col gap-xs">
-                <h2 className="font-headline text-[24px] sm:text-[28px] leading-[34px] tracking-[-0.02em] font-semibold text-on-surface">
-                  Pengumuman &amp; Layanan
-                </h2>
-                <span className="font-label text-[12px] font-medium text-on-surface-muted">
-                  Updates &amp; Quick Links
-                </span>
-              </div>
-
-              <Link
-                to="/pengumuman"
-                className="inline-flex items-center gap-xs rounded-full text-primary px-md py-xs font-label text-[13px] sm:text-[14px] font-medium hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 transition-colors duration-150 shrink-0"
+          {/* Banner Slider Controls */}
+          {banners.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setCurrentSlide((prev) => (prev - 1 + banners.length) % banners.length)}
+                aria-label="Slide sebelumnya"
+                className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white absolute left-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-champagne-gold hover:text-[#073A2C] z-20"
               >
-                <span>Lihat Semua</span>
-                <ChevronRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-              </Link>
-            </BentoReveal>
-
-            <BentoReveal delay={80}>
-              <BentoSpotlightCard className="rounded-xl bg-surface border border-outline-subtle shadow-[0_12px_40px_-12px_rgba(29,29,31,0.05)] divide-y divide-outline-subtle overflow-hidden">
-                {announcements.length > 0 ? (
-                  announcements.slice(0, 3).map((item, idx) => {
-                    const thumbImg = posts[idx]?.cover_image_obj?.file_path
-                      ? getImageUrl(posts[idx].cover_image_obj!.file_path)
-                      : posts[idx]?.cover_image
-                      ? getImageUrl(posts[idx].cover_image!)
-                      : null;
-
-                    return (
-                      <Link
-                        key={item.id}
-                        to={`/pengumuman/${item.slug}`}
-                        className="group flex flex-col sm:flex-row items-start sm:items-center gap-md sm:gap-lg p-md sm:p-lg hover:bg-surface-subtle/50 transition-colors duration-150"
-                      >
-                        {thumbImg ? (
-                          <img
-                            src={thumbImg}
-                            alt={item.title}
-                            loading="lazy"
-                            className="w-full sm:w-32 h-36 sm:h-24 rounded-md object-cover shrink-0 bg-surface-subtle transition-transform duration-500 group-hover:scale-[1.03]"
-                          />
-                        ) : (
-                          <EditorialCover
-                            compact
-                            variant={idx}
-                            className="w-full sm:w-32 h-24 rounded-md shrink-0"
-                          />
-                        )}
-
-                        <div className="flex flex-col gap-xs flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-sm">
-                            <span className="inline-flex items-center rounded-full bg-surface-subtle text-on-surface-muted px-sm py-0.5 font-label text-[12px] font-medium tabular-nums">
-                              {formatDateID(item.created_at) || 'Terbaru'}
-                            </span>
-                            <span
-                              className={`font-label text-[12px] font-medium ${
-                                item.priority === 'high' ? 'text-champagne-gold' : 'text-primary'
-                              }`}
-                            >
-                              {item.priority === 'high' ? 'Prioritas' : 'Informasi'}
-                            </span>
-                          </div>
-                          <h3 className="font-title text-[16px] sm:text-[17px] leading-[24px] tracking-[-0.01em] font-semibold text-on-surface group-hover:text-primary transition-colors duration-150">
-                            {item.title}
-                          </h3>
-                          <p className="font-body text-[13px] leading-[19px] text-on-surface-muted line-clamp-2">
-                            {stripHtml(item.content) || 'Klik untuk membaca rincian informasi resmi pesantren.'}
-                          </p>
-                        </div>
-
-                        <ChevronRight
-                          className="hidden sm:block w-4 h-4 text-on-surface-muted group-hover:text-primary group-hover:translate-x-0.5 shrink-0 transition-all duration-150"
-                          strokeWidth={1.5}
-                          aria-hidden="true"
-                        />
-                      </Link>
-                    );
-                  })
-                ) : (
-                  <div className="p-xl text-center text-on-surface-muted font-body text-[14px]">
-                    Belum ada pengumuman terbaru saat ini.
-                  </div>
-                )}
-              </BentoSpotlightCard>
-            </BentoReveal>
-          </div>
-
-          {/* Right Column (~34%): Interactive Sticky Apple Calendar Widget */}
-          <div className="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-lg">
-            <BentoReveal className="flex flex-col gap-xs">
-              <h2 className="font-headline text-[24px] sm:text-[28px] leading-[34px] tracking-[-0.02em] font-semibold text-on-surface">
-                Kalender Agenda
-              </h2>
-              <span className="font-label text-[12px] font-medium text-on-surface-muted">
-                Jadwal Kegiatan Santri
-              </span>
-            </BentoReveal>
-
-            <BentoReveal delay={120}>
-              <DualAgendaCalendar agendas={agendas} showAllLink />
-            </BentoReveal>
-          </div>
-        </div>
-      </section>
-
-      {/* Sambutan Pengasuh (Editorial Split Bento Card when CMS leader exists) */}
-      {activeLeader && (
-        <section className="max-w-[1200px] mx-auto px-md sm:px-xl py-2xl border-t border-outline-subtle">
-          <BentoReveal>
-            <BentoSpotlightCard className="rounded-2xl bg-surface border border-outline-subtle shadow-[0_12px_40px_-12px_rgba(29,29,31,0.06)] overflow-hidden">
-              <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                <div className="lg:col-span-4 relative min-h-[280px] sm:min-h-[340px] bg-surface-subtle overflow-hidden">
-                  <ParallaxFrame speed={0.08} scaleRange={0.03} className="w-full h-full">
-                    <img
-                      src={getImageUrl(activeLeader.photo)}
-                      alt={activeLeader.name}
-                      className="w-full h-full object-cover object-top"
-                    />
-                  </ParallaxFrame>
-                </div>
-
-                <div className="lg:col-span-8 p-lg sm:p-2xl flex flex-col justify-center gap-md">
-                  <span className="inline-flex items-center gap-xs rounded-full bg-primary-tint border border-primary-border text-primary px-md py-xs font-label text-[12px] font-medium w-fit">
-                    Sambutan Pengasuh
-                  </span>
-                  <h2 className="font-headline text-[24px] sm:text-[28px] leading-[34px] tracking-[-0.02em] font-semibold text-on-surface">
-                    {activeLeader.name}
-                  </h2>
-                  <p className="font-body text-[15px] sm:text-[17px] leading-[26px] text-on-surface-muted text-pretty">
-                    “
-                    {activeLeader.message ||
-                      'Pesantren bukan sekadar tempat menimba ilmu, melainkan kawah candradimuka bagi pembentukan karakter dan akhlak mulia demi kejayaan umat.'}
-                    ”
-                  </p>
-                  <div className="pt-xs">
-                    <Link
-                      to="/profil"
-                      className="inline-flex items-center gap-xs font-label text-[14px] font-medium text-primary hover:text-primary-hover group"
-                    >
-                      <span>Baca Profil Lengkap</span>
-                      <ArrowRight
-                        className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1"
-                        strokeWidth={1.5}
-                      />
-                    </Link>
-                  </div>
-                </div>
+                <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentSlide((prev) => (prev + 1) % banners.length)}
+                aria-label="Slide berikutnya"
+                className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white absolute right-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-champagne-gold hover:text-[#073A2C] z-20"
+              >
+                <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
+              </button>
+              <div className="absolute bottom-6 inset-x-0 z-20 flex items-center justify-center gap-2">
+                {banners.map((b, idx) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => setCurrentSlide(idx)}
+                    aria-label={`Pilih slide ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      idx === currentSlide ? 'w-7 bg-champagne-gold' : 'w-2 bg-white/45 hover:bg-white/80'
+                    }`}
+                  />
+                ))}
               </div>
-            </BentoSpotlightCard>
-          </BentoReveal>
+            </>
+          )}
         </section>
-      )}
+      </div>
 
-      {/* Fasilitas Pesantren (Bento Grid / Mobile Horizontal Snap) */}
-      {facilities.length > 0 && (
-        <section className="max-w-[1200px] mx-auto px-md sm:px-xl py-2xl border-t border-outline-subtle">
-          <BentoReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-md mb-xl">
-            <div className="flex flex-col gap-xs">
-              <span className="font-label text-[12px] font-medium text-primary">Sarana &amp; Prasarana</span>
-              <h2 className="font-headline text-[24px] sm:text-[28px] leading-[34px] tracking-[-0.02em] font-semibold text-on-surface">
-                Fasilitas Pesantren
-              </h2>
-            </div>
+      {/* 2. Latest News / Warta Pesantren (#FFFFFF — 3-Column Thursina News Cards) */}
+      <section id="publikasi" className="bg-surface py-2xl sm:py-3xl">
+        <div className="max-w-[1260px] mx-auto px-md sm:px-xl">
+          <BentoReveal className="text-center max-w-[760px] mx-auto flex flex-col items-center gap-sm mb-xl sm:mb-2xl">
+            <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
+              Kabar &amp; Prestasi Terkini
+            </span>
+            <h2 className="font-display text-[32px] sm:text-[46px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary">
+              Warta Pesantren
+            </h2>
+            <p className="font-body text-[15px] sm:text-[16px] leading-[25px] text-on-surface-muted text-pretty">
+              Ikuti kabar terbaru, prestasi santri, kajian ilmiah, dan perkembangan kegiatan di PP. Miftahul Ulum Panyeppen.
+            </p>
+          </BentoReveal>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-lg items-stretch">
+            {posts.slice(0, 3).map((post, idx) => {
+              const coverUrl = post.cover_image_obj
+                ? getImageUrl(post.cover_image_obj.file_path)
+                : post.cover_image
+                ? getImageUrl(post.cover_image)
+                : null;
+              const excerpt =
+                post.excerpt ||
+                stripHtml(post.content).slice(0, 115) ||
+                'Klik untuk membaca selengkapnya mengenai kabar terbaru pesantren.';
+
+              return (
+                <BentoReveal key={post.id} delay={idx * 70} className="h-full">
+                  <Link
+                    to={`/berita/${post.slug}`}
+                    className="group h-full rounded-[22px] bg-surface border border-[#0B4F3C]/12 p-4 sm:p-5 shadow-[0_10px_30px_-15px_rgba(11,79,60,0.08)] hover:shadow-[0_18px_40px_-14px_rgba(11,79,60,0.14)] hover:-translate-y-1 transition-all duration-200 flex flex-col gap-md"
+                  >
+                    <div className="image-shine rounded-2xl overflow-hidden bg-surface-subtle aspect-[16/10] relative">
+                      {coverUrl ? (
+                        <img
+                          src={coverUrl}
+                          alt={post.title}
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <EditorialCover title={post.category?.name || 'Warta Pesantren'} variant={idx} />
+                      )}
+                      <span className="absolute top-3 left-3 inline-flex items-center rounded-full bg-champagne-gold text-[#073A2C] px-3 py-1 font-label text-[11px] font-bold uppercase tracking-wide shadow-sm">
+                        {post.category?.name || 'News Pesantren'}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col flex-1 justify-between gap-md px-1 pb-1">
+                      <div className="flex flex-col gap-xs">
+                        <div className="flex items-center gap-1.5 text-on-surface-muted font-label text-[12px] font-medium tabular-nums">
+                          <Clock className="w-3.5 h-3.5 text-champagne-gold" strokeWidth={1.75} aria-hidden="true" />
+                          <span>{formatDateID(post.published_at || post.created_at)}</span>
+                        </div>
+                        <h3 className="font-display text-[18px] leading-[25px] tracking-[-0.015em] font-bold text-primary group-hover:text-primary-hover transition-colors line-clamp-2">
+                          {post.title}
+                        </h3>
+                        <p className="font-body text-[14px] leading-[21px] text-on-surface-muted line-clamp-2">
+                          {excerpt}
+                        </p>
+                      </div>
+
+                      <span className="inline-flex items-center gap-2 font-display text-[14px] font-bold text-champagne-gold">
+                        <span>Baca Selengkapnya</span>
+                        <span className="w-5 h-5 rounded-full bg-champagne-gold/15 inline-flex items-center justify-center transition-transform duration-200 group-hover:translate-x-1">
+                          <ArrowRight className="w-3 h-3" strokeWidth={2.2} aria-hidden="true" />
+                        </span>
+                      </span>
+                    </div>
+                  </Link>
+                </BentoReveal>
+              );
+            })}
+          </div>
+
+          <BentoReveal className="mt-xl sm:mt-2xl flex justify-center">
             <Link
-              to="/fasilitas"
-              className="inline-flex items-center gap-xs rounded-full text-primary px-md py-xs font-label text-[14px] font-medium hover:bg-primary-tint w-fit transition-colors"
+              to="/publikasi"
+              className="btn-thursina group/btn inline-flex items-center gap-2.5 rounded-xl bg-champagne-gold text-[#073A2C] px-8 py-3.5 font-display text-[14px] sm:text-[15px] font-bold shadow-sm"
             >
-              <span>Semua Fasilitas</span>
-              <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+              <span>Lihat Semua Warta</span>
+              <ArrowRight
+                className="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-1"
+                strokeWidth={2.2}
+                aria-hidden="true"
+              />
             </Link>
           </BentoReveal>
+        </div>
+      </section>
 
-          <div className="flex overflow-x-auto sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-lg pb-sm sm:pb-0 -mx-md px-md sm:mx-0 sm:px-0 snap-x snap-mandatory scrollbar-hide">
-            {facilities.slice(0, 6).map((facility, i) => (
-              <BentoReveal key={facility.id} delay={i * 70} className="min-w-[82%] sm:min-w-0 snap-center">
-                <BentoSpotlightCard className="rounded-xl bg-surface border border-outline-subtle shadow-[0_12px_40px_-12px_rgba(29,29,31,0.05)] overflow-hidden flex flex-col h-full group">
-                  <div className="h-48 bg-surface-subtle relative overflow-hidden">
-                    {facility.image_url ? (
-                      <img
-                        src={facility.image_url}
-                        alt={facility.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-primary/25">
-                        <Building2 className="w-12 h-12" strokeWidth={1.25} />
+      {/* 3. Fakta & Keunggulan (3x2 Checkerboard Bento Grid on Soft Blueprint Tint) */}
+      <section aria-label="Fakta Pesantren" className="bg-blueprint-pattern py-2xl sm:py-3xl">
+        <div className="max-w-[1260px] mx-auto px-md sm:px-xl">
+          <BentoReveal className="text-center max-w-[760px] mx-auto flex flex-col items-center gap-sm mb-xl sm:mb-2xl">
+            <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
+              Panyeppen Dalam Angka
+            </span>
+            <h2 className="font-display text-[30px] sm:text-[44px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary">
+              Mengapa Memilih Kami
+            </h2>
+            <p className="font-body text-[15px] sm:text-[16px] leading-[25px] text-on-surface-muted text-pretty">
+              Komitmen berkelanjutan dalam menjaga sanad keilmuan Islam, pembinaan adab, serta layanan pendidikan modern.
+            </p>
+          </BentoReveal>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg">
+            {/* Tile 1: Stat Santri */}
+            {(() => {
+              const s = statItems[0];
+              const Icon = s.icon;
+              return (
+                <BentoReveal delay={0}>
+                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
+                    <div className="flex flex-col gap-sm">
+                      <div className="w-12 h-12 rounded-2xl bg-champagne-gold/15 border border-champagne-gold/30 flex items-center justify-center text-champagne-gold">
+                        <Icon className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />
                       </div>
-                    )}
-                  </div>
-                  <div className="p-lg flex flex-col flex-1 justify-between gap-sm">
-                    <div className="flex flex-col gap-xs">
-                      <h3 className="font-title text-[17px] font-semibold text-on-surface group-hover:text-primary transition-colors">
-                        {facility.title}
-                      </h3>
-                      <p className="font-body text-[13px] leading-[19px] text-on-surface-muted line-clamp-2">
-                        {facility.description ||
-                          'Fasilitas penunjang kegiatan belajar dan kenyamanan santri.'}
-                      </p>
+                      <h3 className="font-display text-[20px] font-extrabold text-primary">{s.label}</h3>
+                      <p className="font-body text-[13px] leading-[20px] text-on-surface-muted">{s.desc}</p>
                     </div>
-                    <Link
-                      to="/fasilitas"
-                      className="inline-flex items-center gap-xs font-label text-[13px] font-medium text-primary w-fit pt-xs"
-                    >
-                      <span>Lihat Detail</span>
-                      <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    </Link>
-                  </div>
-                </BentoSpotlightCard>
-              </BentoReveal>
-            ))}
-          </div>
-        </section>
-      )}
+                    <div className="pt-md border-t border-[#0B4F3C]/12">
+                      <span className="font-display text-[42px] sm:text-[48px] leading-none font-extrabold text-primary tracking-[-0.03em] tabular-nums">
+                        <AnimatedCounter value={s.val} />
+                      </span>
+                    </div>
+                  </BentoSpotlightCard>
+                </BentoReveal>
+              );
+            })()}
 
-      {/* 5. Warta Pesantren & Sinema Pesantren */}
-      <section id="publikasi" className="max-w-[1200px] mx-auto px-md sm:px-xl py-2xl border-t border-outline-subtle">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
-          {/* Left Column (~66%): Warta Pesantren */}
-          <div className="lg:col-span-8 flex flex-col gap-lg">
-            <BentoReveal className="flex items-end justify-between gap-md">
-              <div className="flex flex-col gap-xs">
-                <h2 className="font-headline text-[24px] sm:text-[28px] leading-[34px] tracking-[-0.02em] font-semibold text-on-surface">
-                  Warta Pesantren
-                </h2>
-                <span className="font-label text-[12px] font-medium text-on-surface-muted">
-                  Insight &amp; Achievement
-                </span>
+            {/* Tile 2: Campus Visual Photo */}
+            <BentoReveal delay={60}>
+              <div className="image-shine group h-full min-h-[240px] rounded-[24px] overflow-hidden border border-[#0B4F3C]/12 bg-surface">
+                <img
+                  src={photoOne}
+                  alt="Aktivitas Santri PP. Miftahul Ulum Panyeppen"
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
               </div>
-
-              <Link
-                to="/publikasi"
-                className="inline-flex items-center gap-xs rounded-full text-primary px-md py-xs font-label text-[13px] sm:text-[14px] font-medium hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 transition-colors duration-150 shrink-0"
-              >
-                <span>Lihat Semua Berita</span>
-                <ChevronRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-              </Link>
             </BentoReveal>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
-              {posts.slice(0, 2).map((post, idx) => {
-                const coverUrl = post.cover_image_obj
-                  ? getImageUrl(post.cover_image_obj.file_path)
-                  : post.cover_image
-                  ? getImageUrl(post.cover_image)
-                  : null;
+            {/* Tile 3: Stat Asatidz */}
+            {(() => {
+              const s = statItems[1];
+              const Icon = s.icon;
+              return (
+                <BentoReveal delay={120}>
+                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
+                    <div className="flex flex-col gap-sm">
+                      <div className="w-12 h-12 rounded-2xl bg-champagne-gold/15 border border-champagne-gold/30 flex items-center justify-center text-champagne-gold">
+                        <Icon className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />
+                      </div>
+                      <h3 className="font-display text-[20px] font-extrabold text-primary">{s.label}</h3>
+                      <p className="font-body text-[13px] leading-[20px] text-on-surface-muted">{s.desc}</p>
+                    </div>
+                    <div className="pt-md border-t border-[#0B4F3C]/12">
+                      <span className="font-display text-[42px] sm:text-[48px] leading-none font-extrabold text-primary tracking-[-0.03em] tabular-nums">
+                        <AnimatedCounter value={s.val} />
+                      </span>
+                    </div>
+                  </BentoSpotlightCard>
+                </BentoReveal>
+              );
+            })()}
 
-                return (
-                  <BentoReveal key={post.id} delay={idx * 80} className="h-full">
-                    <BentoSpotlightCard className="h-full rounded-xl bg-surface border border-outline-subtle shadow-[0_12px_40px_-12px_rgba(29,29,31,0.05)] overflow-hidden">
-                      <Link
-                        to={`/berita/${post.slug}`}
-                        className="group flex flex-col h-full hover:bg-surface-subtle/30 transition-colors duration-150"
-                      >
-                        <div className="relative overflow-hidden bg-surface-subtle h-48">
-                          {coverUrl ? (
-                            <img
-                              src={coverUrl}
-                              alt={post.title}
-                              loading="lazy"
-                              className="w-full h-full object-cover block"
-                            />
+            {/* Tile 4: Campus Visual Photo 2 */}
+            <BentoReveal delay={150}>
+              <div className="image-shine group h-full min-h-[240px] rounded-[24px] overflow-hidden border border-[#0B4F3C]/12 bg-surface">
+                <img
+                  src={photoTwo}
+                  alt="Lingkungan Asri PP. Miftahul Ulum Panyeppen"
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+              </div>
+            </BentoReveal>
+
+            {/* Tile 5: Stat Alumni */}
+            {(() => {
+              const s = statItems[2];
+              const Icon = s.icon;
+              return (
+                <BentoReveal delay={180}>
+                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
+                    <div className="flex flex-col gap-sm">
+                      <div className="w-12 h-12 rounded-2xl bg-champagne-gold/15 border border-champagne-gold/30 flex items-center justify-center text-champagne-gold">
+                        <Icon className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />
+                      </div>
+                      <h3 className="font-display text-[20px] font-extrabold text-primary">{s.label}</h3>
+                      <p className="font-body text-[13px] leading-[20px] text-on-surface-muted">{s.desc}</p>
+                    </div>
+                    <div className="pt-md border-t border-[#0B4F3C]/12">
+                      <span className="font-display text-[42px] sm:text-[48px] leading-none font-extrabold text-primary tracking-[-0.03em] tabular-nums">
+                        <AnimatedCounter value={s.val} />
+                      </span>
+                    </div>
+                  </BentoSpotlightCard>
+                </BentoReveal>
+              );
+            })()}
+
+            {/* Tile 6: Stat Institusi */}
+            {(() => {
+              const s = statItems[3];
+              const Icon = s.icon;
+              return (
+                <BentoReveal delay={220}>
+                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
+                    <div className="flex flex-col gap-sm">
+                      <div className="w-12 h-12 rounded-2xl bg-champagne-gold/15 border border-champagne-gold/30 flex items-center justify-center text-champagne-gold">
+                        <Icon className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />
+                      </div>
+                      <h3 className="font-display text-[20px] font-extrabold text-primary">{s.label}</h3>
+                      <p className="font-body text-[13px] leading-[20px] text-on-surface-muted">{s.desc}</p>
+                    </div>
+                    <div className="pt-md border-t border-[#0B4F3C]/12">
+                      <span className="font-display text-[42px] sm:text-[48px] leading-none font-extrabold text-primary tracking-[-0.03em] tabular-nums">
+                        <AnimatedCounter value={s.val} />
+                      </span>
+                    </div>
+                  </BentoSpotlightCard>
+                </BentoReveal>
+              );
+            })()}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Asymmetric Split: Pengumuman & Layanan + Kalender Agenda Hijriah/Masehi (#FFFFFF) */}
+      <section className="bg-surface py-2xl sm:py-3xl">
+        <div className="max-w-[1260px] mx-auto px-md sm:px-xl">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+            {/* Left Column (~58%): Pengumuman & Layanan */}
+            <div className="lg:col-span-7 flex flex-col gap-lg">
+              <BentoReveal className="flex items-end justify-between gap-md">
+                <div className="flex flex-col gap-xs">
+                  <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
+                    Informasi Resmi
+                  </span>
+                  <h2 className="font-display text-[28px] sm:text-[36px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary">
+                    Pengumuman &amp; Maklumat
+                  </h2>
+                </div>
+
+                <Link
+                  to="/pengumuman"
+                  className="inline-flex items-center gap-xs rounded-full text-primary px-md py-xs font-display text-[13px] sm:text-[14px] font-bold hover:bg-primary-tint transition-colors shrink-0"
+                >
+                  <span>Lihat Semua</span>
+                  <ChevronRight className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                </Link>
+              </BentoReveal>
+
+              <BentoReveal delay={70}>
+                <BentoSpotlightCard className="rounded-[22px] bg-surface border border-[#0B4F3C]/12 shadow-[0_12px_36px_-16px_rgba(11,79,60,0.08)] divide-y divide-outline-subtle overflow-hidden">
+                  {announcements.length > 0 ? (
+                    announcements.slice(0, 4).map((item, idx) => {
+                      const thumbImg = posts[idx]?.cover_image_obj?.file_path
+                        ? getImageUrl(posts[idx].cover_image_obj!.file_path)
+                        : posts[idx]?.cover_image
+                        ? getImageUrl(posts[idx].cover_image!)
+                        : null;
+
+                      return (
+                        <Link
+                          key={item.id}
+                          to={`/pengumuman/${item.slug}`}
+                          className="group flex flex-col sm:flex-row items-start sm:items-center gap-md sm:gap-lg p-md sm:p-lg hover:bg-surface-tinted/60 transition-colors duration-150"
+                        >
+                          {thumbImg ? (
+                            <div className="image-shine w-full sm:w-28 h-32 sm:h-20 rounded-xl overflow-hidden shrink-0 bg-surface-subtle">
+                              <img
+                                src={thumbImg}
+                                alt={item.title}
+                                loading="lazy"
+                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              />
+                            </div>
                           ) : (
-                            <EditorialCover
-                              title={post.category?.name || 'Warta Pesantren'}
-                              variant={idx}
-                            />
+                            <EditorialCover compact variant={idx} className="w-full sm:w-28 h-20 rounded-xl shrink-0" />
                           )}
-                          <span className="absolute top-md left-md inline-flex items-center rounded-full bg-surface/90 backdrop-blur-md border border-outline-subtle text-primary px-sm py-xs font-label text-[12px] font-medium">
-                            {post.category?.name || 'News Pesantren'}
-                          </span>
-                        </div>
-                        <div className="p-lg flex flex-col flex-1 justify-between gap-md">
-                          <div className="flex flex-col gap-xs">
-                            <div className="flex items-center gap-xs text-on-surface-muted">
-                              <CalendarIcon className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
-                              <span className="font-label text-[12px] tabular-nums">
-                                {formatDateID(post.published_at || post.created_at)}
+
+                          <div className="flex flex-col gap-xs flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-sm">
+                              <span className="inline-flex items-center rounded-full bg-surface-subtle text-on-surface-muted px-sm py-0.5 font-label text-[11px] font-medium tabular-nums">
+                                {formatDateID(item.created_at) || 'Terbaru'}
+                              </span>
+                              <span
+                                className={`font-label text-[11px] font-bold uppercase tracking-wide ${
+                                  item.priority === 'high' ? 'text-champagne-gold' : 'text-primary'
+                                }`}
+                              >
+                                {item.priority === 'high' ? 'Prioritas' : 'Informasi'}
                               </span>
                             </div>
-                            <h3 className="font-title text-[17px] leading-[24px] tracking-[-0.01em] font-semibold text-on-surface group-hover:text-primary transition-colors duration-150 line-clamp-2">
-                              {post.title}
+                            <h3 className="font-display text-[16px] sm:text-[17px] leading-[23px] tracking-[-0.01em] font-bold text-primary group-hover:text-primary-hover transition-colors">
+                              {item.title}
                             </h3>
+                            <p className="font-body text-[13px] leading-[19px] text-on-surface-muted line-clamp-2">
+                              {stripHtml(item.content) || 'Klik untuk membaca rincian informasi resmi pesantren.'}
+                            </p>
                           </div>
-                          <span className="inline-flex items-center gap-xs font-label text-[13px] font-medium text-primary">
-                            <span>Baca Selengkapnya</span>
-                            <ArrowRight
-                              className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-1"
-                              strokeWidth={1.5}
-                              aria-hidden="true"
-                            />
-                          </span>
+
+                          <ChevronRight
+                            className="hidden sm:block w-4 h-4 text-champagne-gold group-hover:translate-x-1 shrink-0 transition-transform duration-150"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      );
+                    })
+                  ) : (
+                    <div className="p-xl text-center text-on-surface-muted font-body text-[14px]">
+                      Belum ada pengumuman terbaru saat ini.
+                    </div>
+                  )}
+                </BentoSpotlightCard>
+              </BentoReveal>
+            </div>
+
+            {/* Right Column (~42%): Sticky Masehi & Hijriah Agenda Calendar */}
+            <div className="lg:col-span-5 lg:sticky lg:top-24 flex flex-col gap-lg">
+              <BentoReveal className="flex flex-col gap-xs">
+                <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
+                  Masehi &amp; Hijriah
+                </span>
+                <h2 className="font-display text-[28px] sm:text-[36px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary">
+                  Kalender Agenda
+                </h2>
+              </BentoReveal>
+
+              <BentoReveal delay={100}>
+                <DualAgendaCalendar agendas={agendas} showAllLink />
+              </BentoReveal>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Fondasi Keilmuan / Our Philosophy (4-Column Portrait Image Cards) */}
+      <section className="bg-surface py-2xl sm:py-3xl border-t border-outline-subtle">
+        <div className="max-w-[1260px] mx-auto px-md sm:px-xl">
+          <BentoReveal className="text-center max-w-[760px] mx-auto flex flex-col items-center gap-sm mb-xl sm:mb-2xl">
+            <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
+              Filosofi Pesantren
+            </span>
+            <h2 className="font-display text-[32px] sm:text-[46px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary">
+              Fondasi Keunggulan &amp; Adab
+            </h2>
+            <p className="font-body text-[15px] sm:text-[16px] leading-[25px] text-on-surface-muted text-pretty">
+              Mewarisi tradisi keilmuan salafush shalih sembari menatap peradaban masa depan dengan visi yang terukur.
+            </p>
+          </BentoReveal>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg">
+            {philosophyCards.map((card, idx) => {
+              const Icon = card.icon;
+              return (
+                <BentoReveal key={card.to} delay={idx * 70}>
+                  <Link
+                    to={card.to}
+                    className="group relative block h-[340px] sm:h-[380px] rounded-[24px] overflow-hidden bg-[#073A2C] shadow-[0_18px_40px_-18px_rgba(11,79,60,0.28)]"
+                  >
+                    <img
+                      src={card.img}
+                      alt={card.title}
+                      loading="lazy"
+                      className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-[#041F17]/95 via-[#073A2C]/45 to-transparent"
+                    />
+                    <div className="relative z-10 h-full p-lg flex flex-col justify-between">
+                      <div className="w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center text-champagne-gold">
+                        <Icon className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+                      </div>
+                      <div className="flex flex-col gap-xs">
+                        <h3 className="font-display text-[21px] font-extrabold text-white leading-tight">
+                          {card.title}
+                        </h3>
+                        <p className="font-body text-[13px] leading-[19px] text-white/80 line-clamp-2">
+                          {card.subtitle}
+                        </p>
+                        <span className="inline-flex items-center gap-1.5 font-display text-[13px] font-bold text-champagne-gold pt-xs">
+                          <span>Selengkapnya</span>
+                          <ArrowRight
+                            className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                </BentoReveal>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Fasilitas & Akses Cepat Portal (Soft Blueprint Tint Band) */}
+      <section className="bg-blueprint-pattern py-2xl sm:py-3xl">
+        <div className="max-w-[1260px] mx-auto px-md sm:px-xl space-y-2xl">
+          {facilities.length > 0 && (
+            <div>
+              <BentoReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-md mb-xl">
+                <div className="flex flex-col gap-xs">
+                  <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
+                    Sarana &amp; Prasarana
+                  </span>
+                  <h2 className="font-display text-[28px] sm:text-[38px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary">
+                    Fasilitas Pesantren
+                  </h2>
+                </div>
+                <Link
+                  to="/fasilitas"
+                  className="btn-thursina group/btn inline-flex items-center gap-2 rounded-xl bg-champagne-gold text-[#073A2C] px-6 py-2.5 font-display text-[13px] font-bold w-fit"
+                >
+                  <span>Semua Fasilitas</span>
+                  <ArrowRight
+                    className="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-1"
+                    strokeWidth={2}
+                  />
+                </Link>
+              </BentoReveal>
+
+              <div className="flex overflow-x-auto sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-lg pb-sm sm:pb-0 -mx-md px-md sm:mx-0 sm:px-0 snap-x snap-mandatory scrollbar-hide">
+                {facilities.slice(0, 6).map((facility, i) => (
+                  <BentoReveal key={facility.id} delay={i * 60} className="min-w-[82%] sm:min-w-0 snap-center">
+                    <BentoSpotlightCard className="rounded-[22px] bg-surface border border-[#0B4F3C]/12 shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] overflow-hidden flex flex-col h-full group p-4">
+                      <div className="image-shine h-48 rounded-2xl bg-surface-subtle relative overflow-hidden">
+                        {facility.image_url ? (
+                          <img
+                            src={facility.image_url}
+                            alt={facility.title}
+                            loading="lazy"
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-primary/25">
+                            <Building2 className="w-12 h-12" strokeWidth={1.25} />
+                          </div>
+                        )}
+                      </div>
+                      <div className="pt-md px-1 pb-1 flex flex-col flex-1 justify-between gap-sm">
+                        <div className="flex flex-col gap-xs">
+                          <h3 className="font-display text-[18px] font-bold text-primary group-hover:text-primary-hover transition-colors">
+                            {facility.title}
+                          </h3>
+                          <p className="font-body text-[13px] leading-[20px] text-on-surface-muted line-clamp-2">
+                            {facility.description || 'Fasilitas penunjang kegiatan belajar dan kenyamanan santri.'}
+                          </p>
                         </div>
-                      </Link>
+                        <Link
+                          to="/fasilitas"
+                          className="inline-flex items-center gap-1.5 font-display text-[13px] font-bold text-champagne-gold w-fit pt-xs"
+                        >
+                          <span>Lihat Detail</span>
+                          <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+                        </Link>
+                      </div>
                     </BentoSpotlightCard>
+                  </BentoReveal>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Quick Launch App Tiles (Thursina-Inspired Quick Access Strip) */}
+          <div>
+            <BentoReveal className="text-center max-w-[680px] mx-auto mb-xl">
+              <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-on-surface/75">
+                Ekosistem Informasi
+              </span>
+              <h2 className="font-display text-[26px] sm:text-[34px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary mt-1">
+                Akses Cepat Portal
+              </h2>
+            </BentoReveal>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-md">
+              {quickLaunchItems.map((item, idx) => {
+                const Icon = item.icon;
+                return (
+                  <BentoReveal key={item.to} delay={idx * 40}>
+                    <Link
+                      to={item.to}
+                      className="group h-full rounded-[20px] bg-primary hover:bg-primary-hover text-white p-5 flex flex-col items-center text-center justify-center gap-sm shadow-[0_12px_28px_-12px_rgba(11,79,60,0.35)] hover:-translate-y-1 transition-all duration-200"
+                    >
+                      <div className="w-12 h-12 rounded-2xl bg-white/12 border border-white/15 flex items-center justify-center text-champagne-gold group-hover:bg-champagne-gold group-hover:text-[#073A2C] transition-colors duration-200">
+                        <Icon className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+                      </div>
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-display text-[14px] font-bold leading-tight">{item.label}</span>
+                        <span className="font-label text-[11px] text-white/70">{item.desc}</span>
+                      </div>
+                    </Link>
                   </BentoReveal>
                 );
               })}
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* Right Column (~34%): Sinema Pesantren */}
-          <div className="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-lg">
-            <BentoReveal className="flex flex-col gap-xs">
-              <h2 className="font-headline text-[24px] sm:text-[28px] leading-[34px] tracking-[-0.02em] font-semibold text-on-surface">
-                Sinema Pesantren
-              </h2>
-              <span className="font-label text-[12px] font-medium text-on-surface-muted">
-                Video &amp; Dokumentasi
-              </span>
-            </BentoReveal>
+      {/* 7. Full-Width Deep Emerald CTA & Sambutan Pengasuh Band (Thursina .cta-box style) */}
+      <section className="relative bg-[#0B4F3C] text-white overflow-hidden py-2xl sm:py-3xl">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_85%_20%,rgba(197,160,71,0.35),transparent_55%)]"
+        />
+        <div className="relative z-10 max-w-[1260px] mx-auto px-md sm:px-xl">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-center">
+            <div className="lg:col-span-7 flex flex-col gap-md">
+              <BentoReveal>
+                <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
+                  {activeLeader ? 'Sambutan Pengasuh' : 'Penerimaan & Layanan Santri'}
+                </span>
+                <h2 className="font-display text-[30px] sm:text-[44px] leading-[1.12] tracking-[-0.03em] font-extrabold text-white mt-2">
+                  {activeLeader
+                    ? activeLeader.name
+                    : 'Bergabung Bersama Generasi Berakhlak & Berdaya Saing'}
+                </h2>
+                <p className="font-body text-[15px] sm:text-[17px] leading-[27px] text-white/85 mt-md max-w-[600px]">
+                  “
+                  {activeLeader?.message ||
+                    'Pesantren bukan sekadar tempat menimba ilmu, melainkan kawah candradimuka bagi pembentukan karakter, akhlak mulia, dan wawasan kebangsaan.'}
+                  ”
+                </p>
+                <div className="flex flex-wrap items-center gap-md pt-lg">
+                  <Link
+                    to={ctaUrl.startsWith('http') ? '/kontak' : ctaUrl}
+                    className="btn-thursina btn-thursina-emerald group/btn inline-flex items-center gap-2 rounded-xl bg-champagne-gold text-[#073A2C] px-7 py-3.5 font-display text-[14px] sm:text-[15px] font-bold"
+                  >
+                    <span>{ctaLabel}</span>
+                    <ArrowRight
+                      className="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-1"
+                      strokeWidth={2.2}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                  <Link
+                    to="/profil"
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 text-white px-7 py-3.5 font-display text-[14px] sm:text-[15px] font-semibold hover:bg-white/20 transition-colors"
+                  >
+                    <span>Jelajahi Profil</span>
+                  </Link>
+                </div>
+              </BentoReveal>
+            </div>
 
-            <BentoReveal delay={120}>
-              <article className="rounded-xl bg-surface border border-outline-subtle p-lg shadow-[0_12px_40px_-12px_rgba(29,29,31,0.06)] flex flex-col gap-md">
-                <div className="relative rounded-md overflow-hidden bg-surface-subtle h-44 group">
-                  {videoId ? (
+            <div className="lg:col-span-5">
+              <BentoReveal delay={100}>
+                <div className="rounded-[28px] overflow-hidden border border-white/15 bg-[#073A2C] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)] aspect-[4/3] lg:aspect-[5/4]">
+                  <ParallaxFrame speed={0.08} scaleRange={0.03} className="w-full h-full">
                     <img
-                      src={`https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`}
-                      alt={video?.title || 'Sinema Pesantren'}
-                      loading="lazy"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
-                      }}
-                      className="w-full h-full object-cover block transition-transform duration-700 group-hover:scale-105"
+                      src={activeLeader?.photo ? getImageUrl(activeLeader.photo) : '/hero-panyeppen.jpg'}
+                      alt={activeLeader?.name || 'PP. Miftahul Ulum Panyeppen'}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </ParallaxFrame>
+                </div>
+              </BentoReveal>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Suara Alumni (Testimonials) & Sinema / Lensa Pesantren (#FFFFFF) */}
+      <section className="bg-surface py-2xl sm:py-3xl">
+        <div className="max-w-[1260px] mx-auto px-md sm:px-xl space-y-3xl">
+          {/* Suara Alumni */}
+          {testimonials.length > 0 && (
+            <div>
+              <BentoReveal className="text-center max-w-[740px] mx-auto flex flex-col items-center gap-sm mb-xl">
+                <span className="font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
+                  Testimoni &amp; Jejak Alumni
+                </span>
+                <h2 className="font-display text-[30px] sm:text-[44px] leading-[1.12] tracking-[-0.03em] font-extrabold text-primary">
+                  Suara Alumni Panyeppen
+                </h2>
+              </BentoReveal>
+
+              <div className="flex overflow-x-auto md:grid md:grid-cols-3 gap-lg pb-sm md:pb-0 -mx-md px-md md:mx-0 md:px-0 snap-x snap-mandatory scrollbar-hide">
+                {testimonials.slice(0, 3).map((item, idx) => (
+                  <BentoReveal key={item.id} delay={idx * 70} className="min-w-[84%] md:min-w-0 snap-center">
+                    <BentoSpotlightCard className="h-full rounded-[22px] bg-surface border border-[#0B4F3C]/12 p-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] flex flex-col justify-between gap-lg">
+                      <div className="flex flex-col gap-md">
+                        <div className="flex items-center gap-1 text-champagne-gold" aria-label="Rating 5 bintang">
+                          {Array.from({ length: 5 }).map((_, starIdx) => (
+                            <Star key={starIdx} className="w-4 h-4 fill-current" strokeWidth={1.5} />
+                          ))}
+                        </div>
+                        <p className="font-body text-[14px] leading-[23px] text-on-surface-muted text-pretty">
+                          “{item.content}”
+                        </p>
+                      </div>
+
+                      <div className="pt-md border-t border-[#0B4F3C]/12 flex items-center gap-sm">
+                        <div className="w-11 h-11 rounded-full bg-surface-subtle border border-outline-subtle overflow-hidden shrink-0 flex items-center justify-center text-on-surface-muted">
+                          {item.avatar ? (
+                            <img src={getImageUrl(item.avatar)} alt={item.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <User className="w-4 h-4" strokeWidth={1.5} />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-display text-[15px] font-bold text-primary truncate">{item.name}</div>
+                          <div className="font-label text-[12px] text-on-surface-muted tabular-nums">
+                            Alumni • {item.tahun_mondok}
+                          </div>
+                        </div>
+                      </div>
+                    </BentoSpotlightCard>
+                  </BentoReveal>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Sinema Pesantren & Lensa Galeri */}
+          <div id="galeri" className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+            {/* Sinema Pesantren Video Card */}
+            <div className="lg:col-span-5 flex flex-col gap-md">
+              <BentoReveal className="flex flex-col gap-xs">
+                <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
+                  Video Profil &amp; Kajian
+                </span>
+                <h2 className="font-display text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary">
+                  Sinema Pesantren
+                </h2>
+              </BentoReveal>
+
+              <BentoReveal delay={80}>
+                <article className="rounded-[22px] bg-surface border border-[#0B4F3C]/12 p-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] flex flex-col gap-md">
+                  <div className="relative rounded-2xl overflow-hidden bg-surface-subtle h-52 group">
+                    {videoId ? (
+                      <img
+                        src={`https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`}
+                        alt={video?.title || 'Sinema Pesantren'}
+                        loading="lazy"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
+                        }}
+                        className="w-full h-full object-cover block transition-transform duration-700 group-hover:scale-105"
+                      />
+                    ) : (
+                      <img
+                        src="/hero-panyeppen.jpg"
+                        alt={video?.title || 'Sinema Pesantren'}
+                        loading="lazy"
+                        className="w-full h-full object-cover block"
+                      />
+                    )}
+
+                    {videoUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveVideoUrl(videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1` : videoUrl)
+                        }
+                        aria-label={`Putar video ${video?.title || 'Sinema Pesantren'}`}
+                        className="absolute inset-0 m-auto w-14 h-14 rounded-full bg-champagne-gold text-[#073A2C] flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition-transform duration-150"
+                      >
+                        <Play className="w-5 h-5 ml-0.5 fill-current" strokeWidth={1.5} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-xs">
+                    <h3 className="font-display text-[18px] font-bold text-primary">
+                      {video?.title || 'Dokumentasi Video Pesantren'}
+                    </h3>
+                    <p className="font-body text-[13px] leading-[20px] text-on-surface-muted text-pretty">
+                      {video?.description || 'Cuplikan kegiatan dan kajian resmi PP. Miftahul Ulum Panyeppen.'}
+                    </p>
+                  </div>
+
+                  <div className="pt-sm border-t border-outline-subtle flex items-center justify-between">
+                    <span className="inline-flex items-center gap-xs font-label text-[12px] font-medium text-on-surface-muted">
+                      <span className="w-2 h-2 rounded-full bg-primary animate-pulse" aria-hidden="true" />
+                      Saluran Dokumentasi
+                    </span>
+                    {videoUrl && (
+                      <a
+                        href={videoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-display text-[12px] font-bold text-champagne-gold hover:underline"
+                      >
+                        Buka YouTube &rarr;
+                      </a>
+                    )}
+                  </div>
+                </article>
+              </BentoReveal>
+            </div>
+
+            {/* Lensa Pesantren 3-Tile Showcase */}
+            <div className="lg:col-span-7 flex flex-col gap-md">
+              <BentoReveal className="flex items-end justify-between gap-md">
+                <div className="flex flex-col gap-xs">
+                  <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
+                    Dokumentasi Visual
+                  </span>
+                  <h2 className="font-display text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.025em] font-extrabold text-primary">
+                    Lensa Pesantren
+                  </h2>
+                </div>
+
+                <Link
+                  to="/galeri"
+                  className="inline-flex items-center gap-xs rounded-full text-primary px-md py-xs font-display text-[13px] sm:text-[14px] font-bold hover:bg-primary-tint transition-colors shrink-0"
+                >
+                  <span>Galeri Lengkap</span>
+                  <ChevronRight className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                </Link>
+              </BentoReveal>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-md">
+                {(gallery.length > 0 ? gallery.slice(0, 3) : banners.slice(0, 3)).map((item, idx) => {
+                  const imgUrl =
+                    'file_path' in item
+                      ? getImageUrl(item.file_path)
+                      : item.image_path
+                      ? getImageUrl(item.image_path)
+                      : '/hero-panyeppen.jpg';
+
+                  return (
+                    <BentoReveal key={item.id} delay={idx * 70}>
+                      <Link
+                        to="/galeri"
+                        className="image-shine group block rounded-[20px] overflow-hidden border border-[#0B4F3C]/12 bg-surface-subtle h-56 sm:h-[290px]"
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={'filename' in item ? item.filename || 'Lensa Pesantren' : item.title || 'Lensa Pesantren'}
+                          loading="lazy"
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            if (!img.src.endsWith('/hero-panyeppen.jpg')) {
+                              img.src = '/hero-panyeppen.jpg';
+                            }
+                          }}
+                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                      </Link>
+                    </BentoReveal>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 9. Hubungi Kami & Peta Lokasi (Thursina Split Card on Tinted Backdrop) */}
+      <section id="kontak" className="bg-blueprint-pattern py-2xl sm:py-3xl">
+        <div className="max-w-[1260px] mx-auto px-md sm:px-xl">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-stretch">
+            {/* Left Info & Map Card (#0B4F3C) */}
+            <BentoReveal className="lg:col-span-5">
+              <div className="h-full rounded-[28px] bg-[#0B4F3C] text-white overflow-hidden shadow-[0_24px_60px_-20px_rgba(11,79,60,0.38)] flex flex-col justify-between">
+                <div className="p-lg sm:p-xl space-y-lg">
+                  <div>
+                    <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
+                      Lokasi &amp; Call Center
+                    </span>
+                    <h2 className="font-display text-[26px] font-extrabold text-white mt-1">
+                      Kunjungi &amp; Silaturahmi
+                    </h2>
+                  </div>
+
+                  <div className="space-y-md">
+                    <div className="flex items-start gap-sm">
+                      <Phone className="w-4 h-4 text-champagne-gold mt-1 shrink-0" strokeWidth={1.75} />
+                      <div>
+                        <span className="block font-label text-[11px] uppercase tracking-wider text-white/60">
+                          Telepon / WhatsApp
+                        </span>
+                        <span className="font-display text-[15px] font-bold tabular-nums">{contactPhone}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-sm">
+                      <Mail className="w-4 h-4 text-champagne-gold mt-1 shrink-0" strokeWidth={1.75} />
+                      <div>
+                        <span className="block font-label text-[11px] uppercase tracking-wider text-white/60">
+                          Email Resmi
+                        </span>
+                        <span className="font-display text-[15px] font-bold break-all">{contactEmail}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-sm">
+                      <MapPin className="w-4 h-4 text-champagne-gold mt-1 shrink-0" strokeWidth={1.75} />
+                      <div>
+                        <span className="block font-label text-[11px] uppercase tracking-wider text-white/60">
+                          Alamat Pesantren
+                        </span>
+                        <span className="font-body text-[14px] text-white/90">{contactAddress}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Embedded Map / Preview Strip */}
+                <div className="relative h-52 sm:h-60 border-t border-white/15 bg-[#073A2C]">
+                  {settings?.site_google_maps ? (
+                    <div
+                      className="w-full h-full [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:border-0"
+                      dangerouslySetInnerHTML={{ __html: settings.site_google_maps }}
                     />
                   ) : (
                     <img
-                      src="/hero-panyeppen.jpg"
-                      alt={video?.title || 'Sinema Pesantren'}
+                      src="/panyeppen-map.png"
+                      alt="Peta lokasi Pondok Pesantren Miftahul Ulum Panyeppen"
                       loading="lazy"
-                      className="w-full h-full object-cover block"
+                      className="w-full h-full object-cover opacity-85"
                     />
                   )}
-
-                  {videoUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveVideoUrl(videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1` : videoUrl)}
-                      aria-label={`Putar video ${video?.title || 'Sinema Pesantren'}`}
-                      className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-surface/90 backdrop-blur-md border border-outline-subtle text-primary flex items-center justify-center shadow-[0_8px_24px_-4px_rgba(29,29,31,0.18)] hover:bg-surface hover:scale-105 active:scale-95 transition-all duration-150"
-                    >
-                      <Play className="w-5 h-5 ml-0.5" strokeWidth={1.5} aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-xs">
-                  <h3 className="font-title text-[17px] font-semibold text-on-surface">
-                    {video?.title || 'Dokumentasi Video Pesantren'}
-                  </h3>
-                  <p className="font-body text-[13px] leading-[19px] text-on-surface-muted text-pretty">
-                    {video?.description || 'Cuplikan kegiatan dan kajian resmi PP. Miftahul Ulum Panyeppen.'}
-                  </p>
-                </div>
-
-                <div className="pt-sm border-t border-outline-subtle flex items-center justify-between">
-                  <div className="flex items-center gap-xs">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" aria-hidden="true" />
-                    <span className="font-label text-[12px] font-medium text-on-surface-muted">
-                      Live Updates
-                    </span>
-                  </div>
-                  {videoUrl && (
-                    <a
-                      href={videoUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-label text-[12px] font-medium text-primary hover:text-primary-hover"
-                    >
-                      Buka YouTube
-                    </a>
-                  )}
-                </div>
-              </article>
-            </BentoReveal>
-          </div>
-        </div>
-      </section>
-
-      {/* Suara Alumni (Editorial Testimonials Bento if available) */}
-      {testimonials.length > 0 && (
-        <section className="bg-surface-subtle/70 border-t border-outline-subtle py-2xl">
-          <div className="max-w-[1200px] mx-auto px-md sm:px-xl">
-            <BentoReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-md mb-xl">
-              <div className="flex flex-col gap-xs">
-                <span className="font-label text-[12px] font-medium text-champagne-gold">Suara Alumni</span>
-                <h2 className="font-headline text-[24px] sm:text-[28px] leading-[34px] tracking-[-0.02em] font-semibold text-on-surface">
-                  Jejak Alumni Panyeppen
-                </h2>
-              </div>
-            </BentoReveal>
-
-            <div className="flex overflow-x-auto md:grid md:grid-cols-3 gap-lg pb-sm md:pb-0 -mx-md px-md md:mx-0 md:px-0 snap-x snap-mandatory scrollbar-hide">
-              {testimonials.slice(0, 3).map((item, idx) => (
-                <BentoReveal key={item.id} delay={idx * 80} className="min-w-[84%] md:min-w-0 snap-center">
-                  <BentoSpotlightCard className="h-full rounded-xl bg-surface border border-outline-subtle p-lg shadow-[0_12px_40px_-12px_rgba(29,29,31,0.05)] flex flex-col justify-between gap-lg">
-                    <div className="flex flex-col gap-sm">
-                      <Quote className="w-5 h-5 text-champagne-gold" strokeWidth={1.5} aria-hidden="true" />
-                      <p className="font-body text-[14px] leading-[22px] text-on-surface-muted text-pretty">
-                        “{item.content}”
-                      </p>
-                    </div>
-                    <div className="pt-md border-t border-outline-subtle flex items-center gap-sm">
-                      <div className="w-10 h-10 rounded-full bg-surface-subtle border border-outline-subtle overflow-hidden shrink-0 flex items-center justify-center text-on-surface-muted">
-                        {item.avatar ? (
-                          <img src={getImageUrl(item.avatar)} alt={item.name} className="w-full h-full object-cover" />
-                        ) : (
-                          <User className="w-4 h-4" strokeWidth={1.5} />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="font-title text-[14px] font-semibold text-on-surface truncate">
-                          {item.name}
-                        </div>
-                        <div className="font-label text-[12px] text-on-surface-muted tabular-nums">
-                          Mondok: {item.tahun_mondok}
-                        </div>
-                      </div>
-                    </div>
-                  </BentoSpotlightCard>
-                </BentoReveal>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* 6. Lensa Pesantren (Responsive Bento Gallery) */}
-      <section id="galeri" className="max-w-[1200px] mx-auto px-md sm:px-xl py-2xl border-t border-outline-subtle">
-        <BentoReveal className="text-center flex flex-col items-center gap-xs mb-xl">
-          <h2 className="font-headline text-[28px] leading-[34px] md:text-[36px] md:leading-[42px] tracking-[-0.025em] font-semibold text-on-surface">
-            Lensa Pesantren
-          </h2>
-          <span className="font-label text-[12px] font-medium text-on-surface-muted">
-            Capture The Essence &amp; Vision
-          </span>
-        </BentoReveal>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-lg">
-          {gallery.length > 0
-            ? gallery.slice(0, 3).map((item, idx) => (
-                <BentoReveal key={item.id} delay={idx * 70}>
-                  <Link
-                    to="/galeri"
-                    className="group block rounded-xl overflow-hidden border border-outline-subtle bg-surface shadow-[0_12px_40px_-12px_rgba(29,29,31,0.05)] relative"
-                  >
-                    <img
-                      src={getImageUrl(item.file_path)}
-                      alt={item.alt_text || item.filename || 'Lensa Pesantren'}
-                      loading="lazy"
-                      onError={(e) => {
-                        const img = e.currentTarget;
-                        if (!img.src.endsWith('/hero-panyeppen.jpg')) {
-                          img.src = '/hero-panyeppen.jpg';
-                        }
-                      }}
-                      className="w-full h-60 object-cover block"
-                    />
-                  </Link>
-                </BentoReveal>
-              ))
-            : banners.slice(0, 3).map((banner, idx) => (
-                <BentoReveal key={banner.id} delay={idx * 70}>
-                  <Link
-                    to="/galeri"
-                    className="group block rounded-xl overflow-hidden border border-outline-subtle bg-surface shadow-[0_12px_40px_-12px_rgba(29,29,31,0.05)]"
-                  >
-                    {banner.image_path ? (
-                      <img
-                        src={getImageUrl(banner.image_path)}
-                        alt={banner.title || 'Lensa Pesantren'}
-                        loading="lazy"
-                        className="w-full h-60 object-cover block transition-transform duration-700 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="w-full h-60 bg-surface-subtle flex items-center justify-center text-on-surface-muted/40">
-                        <ImageIcon className="w-10 h-10" strokeWidth={1.25} />
-                      </div>
-                    )}
-                  </Link>
-                </BentoReveal>
-              ))}
-        </div>
-
-        <BentoReveal className="mt-xl flex justify-center">
-          <Link
-            to="/galeri"
-            className="inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-xl py-2.5 sm:py-3 font-label text-[14px] font-medium hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-all duration-150 active:scale-[0.98]"
-          >
-            <span>Galeri Lengkap</span>
-            <ArrowRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-          </Link>
-        </BentoReveal>
-      </section>
-
-      {/* 7. Lokasi Kami & Hubungi Kami */}
-      <section id="kontak" className="max-w-[1200px] mx-auto px-md sm:px-xl py-2xl border-t border-outline-subtle">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
-          {/* Left: Lokasi Kami */}
-          <div className="lg:col-span-7 flex flex-col gap-lg">
-            <BentoReveal className="flex flex-col gap-xs">
-              <h2 className="font-headline text-[24px] sm:text-[28px] leading-[34px] tracking-[-0.02em] font-semibold text-on-surface">
-                Lokasi Kami
-              </h2>
-              <span className="font-label text-[12px] font-medium text-on-surface-muted">
-                Kunjungi &amp; Silaturahmi
-              </span>
-            </BentoReveal>
-
-            <BentoReveal delay={80}>
-              <div className="relative rounded-xl overflow-hidden border border-outline-subtle bg-surface shadow-[0_12px_40px_-12px_rgba(29,29,31,0.06)]">
-                {settings?.site_google_maps ? (
-                  <div
-                    className="w-full h-[280px] sm:h-[340px] [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:border-0"
-                    dangerouslySetInnerHTML={{ __html: settings.site_google_maps }}
-                  />
-                ) : (
-                  <img
-                    src="/panyeppen-map.png"
-                    alt="Peta lokasi Pondok Pesantren Miftahul Ulum Panyeppen di Palengaan, Pamekasan"
-                    loading="lazy"
-                    className="w-full h-[260px] sm:h-[340px] object-cover block"
-                  />
-                )}
-                <div className="p-lg bg-surface/90 backdrop-blur-xl border-t border-outline-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-md">
-                  <div className="flex flex-col gap-xs">
-                    <h3 className="font-title text-[17px] leading-[24px] tracking-[-0.01em] font-semibold text-on-surface">
-                      Pon Pes Miftahul Ulum Panyeppen
-                    </h3>
-                    <p className="font-body text-[13px] leading-[19px] text-on-surface-muted">
-                      Palengaan, Potoan Laok, Pamekasan, Jawa Timur 69362
-                    </p>
-                  </div>
                   <a
                     href={`https://maps.google.com/?q=${encodeURIComponent(
                       'Pondok Pesantren Miftahul Ulum Panyeppen Palengaan Pamekasan'
                     )}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-xs rounded-full bg-surface-subtle border border-outline text-on-surface px-md py-xs font-label text-[13px] font-medium hover:bg-primary-tint hover:border-primary-border hover:text-primary shrink-0 w-fit transition-colors duration-150"
+                    className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-xl bg-champagne-gold text-[#073A2C] px-3.5 py-2 font-display text-[12px] font-bold shadow-lg hover:brightness-105 transition"
                   >
-                    <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+                    <ExternalLink className="w-3.5 h-3.5" strokeWidth={2} />
                     <span>Buka di Maps</span>
                   </a>
                 </div>
               </div>
             </BentoReveal>
-          </div>
 
-          {/* Right: Hubungi Kami */}
-          <div className="lg:col-span-5 flex flex-col gap-lg">
-            <BentoReveal className="flex flex-col gap-xs">
-              <h2 className="font-headline text-[24px] sm:text-[28px] leading-[34px] tracking-[-0.02em] font-semibold text-on-surface">
-                Hubungi Kami
-              </h2>
-              <span className="font-label text-[12px] font-medium text-on-surface-muted">
-                Layanan &amp; Informasi
-              </span>
+            {/* Right Minimal Underline Contact Form Card (#FFFFFF) */}
+            <BentoReveal delay={90} className="lg:col-span-7">
+              <div className="h-full rounded-[28px] bg-surface border border-[#0B4F3C]/12 p-lg sm:p-2xl shadow-[0_16px_44px_-18px_rgba(11,79,60,0.1)] flex flex-col justify-center">
+                <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
+                  Hubungi Kami
+                </span>
+                <h2 className="font-display text-[28px] sm:text-[38px] leading-[1.15] tracking-[-0.03em] font-extrabold text-primary mt-1">
+                  Kirim Pesan Langsung
+                </h2>
+                <p className="font-body text-[14px] sm:text-[15px] text-on-surface-muted mt-xs mb-xl">
+                  Sampaikan pertanyaan pendaftaran, jadwal kunjungan, atau informasi layanan pesantren.
+                </p>
+
+                {contactSuccess && (
+                  <div className="mb-lg rounded-2xl bg-primary-tint border border-primary-border p-md flex items-center gap-sm text-primary">
+                    <CheckCircle2 className="w-5 h-5 shrink-0" strokeWidth={1.75} />
+                    <span className="font-body text-[14px] font-medium">
+                      Pesan Anda berhasil terkirim. Tim sekretariat akan segera menindaklanjuti.
+                    </span>
+                  </div>
+                )}
+
+                {contactError && (
+                  <div className="mb-lg rounded-2xl bg-red-50 border border-red-200 p-md flex items-center gap-sm text-error">
+                    <AlertCircle className="w-5 h-5 shrink-0" strokeWidth={1.75} />
+                    <span className="font-body text-[14px] font-medium">{contactError}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleContactSubmit} className="space-y-lg">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-lg">
+                    <input
+                      type="text"
+                      required
+                      placeholder="Nama Lengkap"
+                      value={contactForm.name}
+                      onChange={(e) => setContactForm((p) => ({ ...p, name: e.target.value }))}
+                      className="thursina-underline-input"
+                    />
+                    <input
+                      type="email"
+                      required
+                      placeholder="Alamat Email"
+                      value={contactForm.email}
+                      onChange={(e) => setContactForm((p) => ({ ...p, email: e.target.value }))}
+                      className="thursina-underline-input"
+                    />
+                  </div>
+
+                  <input
+                    type="text"
+                    placeholder="Subjek Pesan"
+                    value={contactForm.subject}
+                    onChange={(e) => setContactForm((p) => ({ ...p, subject: e.target.value }))}
+                    className="thursina-underline-input"
+                  />
+
+                  <textarea
+                    required
+                    rows={3}
+                    placeholder="Tuliskan pesan atau pertanyaan Anda (minimal 10 karakter)..."
+                    value={contactForm.message}
+                    onChange={(e) => setContactForm((p) => ({ ...p, message: e.target.value }))}
+                    className="thursina-underline-input resize-none"
+                  />
+
+                  <div className="pt-sm flex flex-wrap items-center justify-between gap-md">
+                    <button
+                      type="submit"
+                      disabled={isSendingContact}
+                      className="btn-thursina group/btn inline-flex items-center gap-2 rounded-xl bg-champagne-gold text-[#073A2C] px-8 py-3.5 font-display text-[14px] sm:text-[15px] font-bold disabled:opacity-60"
+                    >
+                      {isSendingContact ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Mengirim...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4" strokeWidth={2} />
+                          <span>Kirim Pesan</span>
+                        </>
+                      )}
+                    </button>
+
+                    <Link
+                      to="/kontak"
+                      className="font-display text-[13px] font-bold text-primary hover:text-primary-hover"
+                    >
+                      Buka Halaman Kontak Lengkap &rarr;
+                    </Link>
+                  </div>
+                </form>
+              </div>
             </BentoReveal>
-
-            <div className="flex flex-col gap-md">
-              <BentoReveal delay={60}>
-                <BentoSpotlightCard className="rounded-xl bg-surface border border-outline-subtle p-lg shadow-[0_8px_24px_-12px_rgba(29,29,31,0.05)] flex items-center gap-md">
-                  <div className="w-10 h-10 rounded-full bg-primary-tint border border-primary-border flex items-center justify-center text-primary shrink-0">
-                    <MapPin className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-label text-[12px] text-on-surface-muted">Alamat Pusat</span>
-                    <span className="font-title text-[16px] font-semibold text-on-surface">
-                      {contactAddress}
-                    </span>
-                  </div>
-                </BentoSpotlightCard>
-              </BentoReveal>
-
-              <BentoReveal delay={120}>
-                <BentoSpotlightCard className="rounded-xl bg-surface border border-outline-subtle p-lg shadow-[0_8px_24px_-12px_rgba(29,29,31,0.05)] flex items-center gap-md">
-                  <div className="w-10 h-10 rounded-full bg-primary-tint border border-primary-border flex items-center justify-center text-primary shrink-0">
-                    <Phone className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-label text-[12px] text-on-surface-muted">Telepon / WhatsApp</span>
-                    <span className="font-title text-[16px] font-semibold text-on-surface tabular-nums">
-                      {contactPhone}
-                    </span>
-                  </div>
-                </BentoSpotlightCard>
-              </BentoReveal>
-
-              <BentoReveal delay={180}>
-                <BentoSpotlightCard className="rounded-xl bg-surface border border-outline-subtle p-lg shadow-[0_8px_24px_-12px_rgba(29,29,31,0.05)] flex items-center gap-md">
-                  <div className="w-10 h-10 rounded-full bg-primary-tint border border-primary-border flex items-center justify-center text-primary shrink-0">
-                    <Mail className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-label text-[12px] text-on-surface-muted">Email Resmi</span>
-                    <span className="font-title text-[16px] font-semibold text-on-surface truncate">
-                      {contactEmail}
-                    </span>
-                  </div>
-                </BentoSpotlightCard>
-              </BentoReveal>
-
-              <BentoReveal delay={220}>
-                <Link
-                  to="/kontak"
-                  className="mt-xs w-full sm:w-auto inline-flex items-center justify-center gap-xs rounded-full bg-primary text-on-primary px-xl py-3 font-label text-[14px] font-medium hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-all duration-150 active:scale-[0.98]"
-                >
-                  <span>Kirim Pesan Sekarang</span>
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-                </Link>
-              </BentoReveal>
-            </div>
           </div>
         </div>
       </section>

@@ -57,7 +57,10 @@ export default function Publications() {
   });
 
   const posts = data?.data || [];
-  const meta = data;
+  const pagination = {
+    current_page: data?.meta?.current_page ?? data?.current_page ?? page,
+    last_page: data?.meta?.last_page ?? data?.last_page ?? 1,
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -138,13 +141,11 @@ export default function Publications() {
               ))}
             </div>
 
-            {meta && (
-              <EditorialPagination
-                currentPage={meta.current_page ?? page}
-                lastPage={meta.last_page ?? 1}
-                onPageChange={handlePageChange}
-              />
-            )}
+            <EditorialPagination
+              currentPage={pagination.current_page}
+              lastPage={pagination.last_page}
+              onPageChange={handlePageChange}
+            />
           </>
         ) : (
           <div className="rounded-2xl bg-surface border border-outline-subtle p-2xl text-center">

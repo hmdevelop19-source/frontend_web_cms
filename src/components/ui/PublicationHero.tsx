@@ -27,37 +27,43 @@ export default function PublicationHero({
   searchButtonLabel = 'Cari Berita',
 }: PublicationHeroProps) {
   return (
-    <>
-      <section className="relative bg-primary text-white pt-xl sm:pt-2xl pb-16 sm:pb-20 px-md sm:px-xl overflow-hidden">
+    <div className="px-3 sm:px-6 pt-3 sm:pt-5 bg-surface">
+      <section className="relative rounded-[24px] sm:rounded-[34px] bg-[#0B4F3C] text-white pt-24 sm:pt-28 pb-16 sm:pb-20 px-md sm:px-xl overflow-hidden shadow-[0_24px_60px_-24px_rgba(11,79,60,0.35)]">
+        <img
+          src="/hero-panyeppen.jpg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-luminosity"
+        />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_50%_0%,rgba(197,160,71,0.22),transparent_65%)]"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#062C21]/75 via-[#0B4F3C]/85 to-[#062C21]/95"
         />
-        <div className="relative max-w-[780px] mx-auto flex flex-col items-center text-center gap-md">
+        <div className="relative z-10 max-w-[780px] mx-auto flex flex-col items-center text-center gap-md">
           <TextMaskReveal immediate delay={0}>
-            <span className="inline-flex items-center gap-xs rounded-full bg-white/10 border border-white/15 text-champagne-gold px-md py-1 font-label text-[11px] sm:text-[12px] font-semibold tracking-wider uppercase">
+            <span className="inline-flex items-center gap-xs font-label text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
               {eyebrow}
             </span>
           </TextMaskReveal>
 
           <TextMaskReveal immediate delay={50}>
-            <h1 className="font-display text-[30px] leading-[36px] sm:text-[42px] sm:leading-[48px] tracking-[-0.025em] font-semibold text-white uppercase text-balance">
+            <h1 className="font-display text-[32px] leading-[38px] sm:text-[46px] sm:leading-[52px] tracking-[-0.03em] font-extrabold text-white text-balance">
               {title}
             </h1>
           </TextMaskReveal>
 
           <TextMaskReveal immediate delay={100}>
-            <p className="font-body text-[14px] sm:text-[16px] leading-[22px] sm:leading-[24px] text-white/80 max-w-xl text-pretty">
+            <p className="font-body text-[14px] sm:text-[16px] leading-[22px] sm:leading-[26px] text-white/80 max-w-xl text-pretty">
               {subtitle}
             </p>
           </TextMaskReveal>
         </div>
       </section>
 
-      <div className="max-w-[780px] w-full mx-auto px-md sm:px-xl -mt-8 relative z-10">
+      <div className="max-w-[780px] w-full mx-auto px-md sm:px-xl -mt-7 relative z-20">
         <form
           onSubmit={onSearchSubmit}
-          className="bg-surface p-1.5 sm:p-2 rounded-2xl sm:rounded-full border border-outline-subtle shadow-[0_16px_40px_-12px_rgba(11,79,60,0.16)] flex flex-col sm:flex-row items-stretch sm:items-center gap-xs"
+          className="bg-surface p-1.5 sm:p-2 rounded-2xl border border-outline-subtle shadow-[0_16px_40px_-12px_rgba(11,79,60,0.18)] flex flex-col sm:flex-row items-stretch sm:items-center gap-xs"
         >
           <div className="flex-1 relative flex items-center">
             <Search className="w-4 h-4 text-on-surface-muted absolute left-4" strokeWidth={1.5} aria-hidden="true" />
@@ -71,12 +77,12 @@ export default function PublicationHero({
           </div>
           <button
             type="submit"
-            className="rounded-xl sm:rounded-full bg-primary text-on-primary px-xl py-2.5 sm:py-3 font-label text-[12px] sm:text-[13px] font-semibold tracking-wide uppercase hover:bg-primary-hover transition-colors duration-150 shrink-0 active:scale-[0.99]"
+            className="btn-thursina rounded-xl bg-champagne-gold text-[#073A2C] px-xl py-2.5 sm:py-3 font-label text-[12px] sm:text-[13px] font-bold tracking-wide uppercase shrink-0"
           >
             {searchButtonLabel}
           </button>
         </form>
       </div>
-    </>
+    </div>
   );
 }

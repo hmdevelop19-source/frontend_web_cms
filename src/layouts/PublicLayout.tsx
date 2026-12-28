@@ -248,6 +248,24 @@ export default function PublicLayout() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  const HERO_BANNER_PATHS = new Set([
+    '/',
+    '/profil',
+    '/silsilah-pengasuh',
+    '/fasilitas',
+    '/galeri',
+    '/agenda',
+    '/pengumuman',
+    '/kontak',
+    '/publikasi',
+    '/news-pesantren',
+    '/berita',
+    '/artikel',
+    '/kajian',
+  ]);
+  const hasHeroBanner = HERO_BANNER_PATHS.has(location.pathname);
+  const isTransparentHeroNav = hasHeroBanner && !isScrolled;
+
   const isRouteActive = (path: string, hasChildren = false) => {
     if (path === '/') {
       return !hasChildren && location.pathname === '/';
@@ -258,32 +276,41 @@ export default function PublicLayout() {
     return false;
   };
 
-  const ctaLabel = settings?.header_button_label && settings.header_button_label !== 'Portal Admin'
-    ? settings.header_button_label
-    : 'Daftar';
+  const ctaLabel =
+    settings?.header_button_label && settings.header_button_label !== 'Portal Admin'
+      ? settings.header_button_label
+      : 'Daftar';
   const ctaUrl = settings?.header_button_url || '/kontak';
 
   return (
-    <div className="flex flex-col min-h-screen font-body bg-surface-canvas text-on-surface">
-      {/* 1. Sticky Frosted Navigation Bar (Apple HIG Editorial) */}
+    <div className="flex flex-col min-h-screen font-body bg-surface text-on-surface">
+      {/* 1. Unified Transparent-Over-Hero -> Solid Deep Emerald Sticky Navbar */}
       <header
-        className={`sticky top-0 z-50 transition-all duration-300 ${
-          isScrolled
-            ? 'bg-surface/82 backdrop-blur-xl border-b border-outline-subtle shadow-[0_4px_24px_-8px_rgba(29,29,31,0.06)]'
-            : 'bg-surface/75 backdrop-blur-xl border-b border-outline-subtle'
+        className={`z-50 transition-all duration-300 ${
+          isTransparentHeroNav
+            ? 'fixed top-3 sm:top-5 inset-x-0 px-5 sm:px-10'
+            : hasHeroBanner
+            ? 'fixed top-0 inset-x-0 bg-[#0B4F3C]/95 backdrop-blur-xl border-b border-white/10 shadow-[0_10px_30px_-10px_rgba(7,58,44,0.4)]'
+            : 'sticky top-0 inset-x-0 bg-[#0B4F3C]/95 backdrop-blur-xl border-b border-white/10 shadow-[0_10px_30px_-10px_rgba(7,58,44,0.35)]'
         }`}
       >
-        <div className="max-w-[1200px] mx-auto px-md sm:px-xl h-16 flex items-center justify-between gap-md lg:gap-lg">
+        <div
+          className={`max-w-[1260px] mx-auto flex items-center justify-between gap-md lg:gap-lg transition-all duration-300 ${
+            isTransparentHeroNav
+              ? 'px-3 sm:px-6 h-16 sm:h-[74px] border-b border-white/20'
+              : 'px-md sm:px-xl h-16 sm:h-[70px]'
+          }`}
+        >
           {/* Brand Identity */}
           <Link
             to="/"
-            className="flex items-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 rounded-sm group min-w-0"
+            className="flex items-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold/40 rounded-sm group min-w-0"
           >
             {settings?.header_logo_style === 'landscape' && settings?.site_logo_landscape ? (
               <img
                 src={getImageUrl(settings.site_logo_landscape)}
                 alt={brandName}
-                className="h-9 sm:h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                className="h-9 sm:h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02] brightness-0 invert"
               />
             ) : (
               <>
@@ -291,16 +318,16 @@ export default function PublicLayout() {
                   <img
                     src={getImageUrl(settings.site_logo)}
                     alt={brandName}
-                    className="w-9 h-9 object-contain shrink-0 rounded-sm"
+                    className="w-9 h-9 object-contain shrink-0 rounded-lg bg-white/10 p-0.5"
                   />
                 ) : (
                   <PanyeppenEmblem size={36} />
                 )}
                 <div className="flex flex-col min-w-0">
-                  <span className="font-title text-[15px] sm:text-[17px] font-semibold tracking-[-0.01em] text-on-surface leading-tight truncate">
+                  <span className="font-display text-[14px] sm:text-[16px] font-bold tracking-[-0.01em] text-white leading-tight truncate">
                     {brandName}
                   </span>
-                  <span className="font-label text-[11px] sm:text-[12px] font-medium text-on-surface-muted leading-tight truncate">
+                  <span className="font-label text-[11px] font-medium text-champagne-gold leading-tight truncate">
                     {brandTagline}
                   </span>
                 </div>
@@ -309,16 +336,16 @@ export default function PublicLayout() {
           </Link>
 
           {/* Center Single-Line Desktop Navigation */}
-          <nav aria-label="Navigasi Utama" className="hidden lg:flex items-center gap-xl">
+          <nav aria-label="Navigasi Utama" className="hidden lg:flex items-center gap-lg xl:gap-xl">
             <Link
               to="/"
-              className={`relative py-sm font-label text-[13px] font-medium transition-colors duration-150 flex flex-col items-center ${
-                isRouteActive('/') ? 'text-on-surface' : 'text-on-surface-muted hover:text-on-surface'
+              className={`relative py-sm font-label text-[13px] font-semibold transition-colors duration-150 flex flex-col items-center ${
+                isRouteActive('/') ? 'text-champagne-gold' : 'text-white/90 hover:text-champagne-gold'
               }`}
             >
               <span>Beranda</span>
               {isRouteActive('/') && (
-                <span className="absolute bottom-0 w-1 h-1 rounded-full bg-primary" aria-hidden="true" />
+                <span className="absolute bottom-0 w-1.5 h-1.5 rounded-full bg-champagne-gold" aria-hidden="true" />
               )}
             </Link>
 
@@ -335,8 +362,8 @@ export default function PublicLayout() {
                 >
                   <Link
                     to={item.url}
-                    className={`relative inline-flex items-center gap-1 py-sm font-label text-[13px] font-medium transition-colors duration-150 ${
-                      active ? 'text-on-surface' : 'text-on-surface-muted hover:text-on-surface'
+                    className={`relative inline-flex items-center gap-1 py-sm font-label text-[13px] font-semibold transition-colors duration-150 ${
+                      active ? 'text-champagne-gold' : 'text-white/90 hover:text-champagne-gold'
                     }`}
                   >
                     <span>{item.label}</span>
@@ -345,13 +372,13 @@ export default function PublicLayout() {
                         className={`w-3.5 h-3.5 transition-transform duration-200 ${
                           activeDropdown === item.id ? 'rotate-180' : ''
                         }`}
-                        strokeWidth={1.5}
+                        strokeWidth={1.75}
                         aria-hidden="true"
                       />
                     )}
                     {active && (
                       <span
-                        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary"
+                        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-champagne-gold"
                         aria-hidden="true"
                       />
                     )}
@@ -359,23 +386,23 @@ export default function PublicLayout() {
 
                   {hasChildren && (
                     <div
-                      className={`absolute top-full left-1/2 -translate-x-1/2 pt-2 transition-all duration-200 origin-top ${
+                      className={`absolute top-full left-1/2 -translate-x-1/2 pt-3 transition-all duration-200 origin-top ${
                         activeDropdown === item.id
                           ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
                           : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
                       }`}
                     >
-                      <div className="bg-surface/95 backdrop-blur-xl rounded-xl shadow-[0_20px_48px_-12px_rgba(29,29,31,0.12)] border border-outline-subtle p-1.5 min-w-[220px]">
+                      <div className="bg-[#E6C770] rounded-2xl shadow-[0_24px_50px_-12px_rgba(7,58,44,0.32)] border border-[#C5A047] p-2 min-w-[230px]">
                         {item.children!.map((child) => (
                           <Link
                             key={child.id}
                             to={child.url}
-                            className="flex items-center justify-between px-3.5 py-2.5 rounded-lg text-[13px] font-medium text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle transition-colors duration-150 group/item"
+                            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-[#073A2C] hover:bg-[#073A2C]/10 transition-colors duration-150 group/item"
                           >
                             <span>{child.label}</span>
                             <ArrowRight
-                              className="w-3.5 h-3.5 text-primary opacity-0 -translate-x-1 group-hover/item:opacity-100 group-hover/item:translate-x-0 transition-all duration-150"
-                              strokeWidth={1.5}
+                              className="w-3.5 h-3.5 text-[#073A2C] opacity-0 -translate-x-1 group-hover/item:opacity-100 group-hover/item:translate-x-0 transition-all duration-150"
+                              strokeWidth={2}
                             />
                           </Link>
                         ))}
@@ -393,9 +420,9 @@ export default function PublicLayout() {
               type="button"
               onClick={() => setIsSearchOpen(true)}
               aria-label="Cari informasi"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 transition-colors duration-150 active:scale-95"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-full text-white hover:bg-white/12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold/40 transition-colors duration-150 active:scale-95"
             >
-              <Search className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+              <Search className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
 
             {ctaUrl.startsWith('http') ? (
@@ -403,16 +430,18 @@ export default function PublicLayout() {
                 href={ctaUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="hidden sm:inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-lg py-2 font-label text-[13px] font-medium hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-colors duration-150 active:scale-95"
+                className="btn-thursina hidden sm:inline-flex items-center justify-center gap-1.5 rounded-xl bg-champagne-gold text-[#073A2C] px-lg py-2 font-label text-[13px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold/40"
               >
-                {ctaLabel}
+                <span>{ctaLabel}</span>
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
               </a>
             ) : (
               <Link
                 to={ctaUrl}
-                className="hidden sm:inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-lg py-2 font-label text-[13px] font-medium hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 transition-colors duration-150 active:scale-95"
+                className="btn-thursina hidden sm:inline-flex items-center justify-center gap-1.5 rounded-xl bg-champagne-gold text-[#073A2C] px-lg py-2 font-label text-[13px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold/40"
               >
-                {ctaLabel}
+                <span>{ctaLabel}</span>
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
               </Link>
             )}
 
@@ -421,45 +450,45 @@ export default function PublicLayout() {
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label={isMobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
-              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 transition-colors duration-150 active:scale-95"
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl bg-champagne-gold text-[#073A2C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold/40 transition-transform duration-150 active:scale-95"
             >
               {isMobileMenuOpen ? (
-                <CloseIcon className="w-4.5 h-4.5" strokeWidth={1.5} />
+                <CloseIcon className="w-4.5 h-4.5" strokeWidth={2} />
               ) : (
-                <MenuIcon className="w-4.5 h-4.5" strokeWidth={1.5} />
+                <MenuIcon className="w-4.5 h-4.5" strokeWidth={2} />
               )}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Drawer Menu (Touch-friendly Apple Sheet) */}
+      {/* Mobile Drawer Menu (Thursina Gold-Accented Accordion Drawer) */}
       <div
         className={`fixed inset-0 z-[60] lg:hidden transition-opacity duration-300 ${
           isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >
         <div
-          className="absolute inset-0 bg-on-surface/25 backdrop-blur-sm"
+          className="absolute inset-0 bg-[#041F17]/55 backdrop-blur-sm"
           onClick={() => setIsMobileMenuOpen(false)}
         />
         <div
-          className={`absolute top-0 right-0 w-[86%] max-w-sm h-full bg-surface-canvas border-l border-outline-subtle shadow-2xl transition-transform duration-300 ease-out flex flex-col ${
+          className={`absolute top-0 right-0 w-[86%] max-w-sm h-full bg-[#0B4F3C] text-white border-l border-white/10 shadow-2xl transition-transform duration-300 ease-out flex flex-col ${
             isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
-          <div className="px-lg h-16 flex items-center justify-between border-b border-outline-subtle bg-surface">
+          <div className="px-lg h-16 flex items-center justify-between border-b border-white/15 bg-[#073A2C]">
             <div className="flex items-center gap-sm">
               <PanyeppenEmblem size={28} />
-              <span className="font-title text-[15px] font-semibold text-on-surface">Navigasi</span>
+              <span className="font-display text-[15px] font-bold text-white">Navigasi Portal</span>
             </div>
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(false)}
               aria-label="Tutup menu"
-              className="w-9 h-9 rounded-full bg-surface-subtle flex items-center justify-center text-on-surface-muted hover:text-on-surface"
+              className="w-9 h-9 rounded-xl bg-champagne-gold text-[#073A2C] flex items-center justify-center"
             >
-              <CloseIcon className="w-4 h-4" strokeWidth={1.5} />
+              <CloseIcon className="w-4 h-4" strokeWidth={2} />
             </button>
           </div>
 
@@ -467,10 +496,10 @@ export default function PublicLayout() {
             <Link
               to="/"
               onClick={() => setIsMobileMenuOpen(false)}
-              className={`px-md py-3 rounded-xl font-label text-[14px] font-medium transition-colors ${
+              className={`px-md py-3 rounded-xl font-label text-[14px] font-semibold transition-colors ${
                 location.pathname === '/'
-                  ? 'bg-primary-tint text-primary border border-primary-border'
-                  : 'text-on-surface hover:bg-surface-subtle'
+                  ? 'bg-champagne-gold text-[#073A2C]'
+                  : 'text-white/90 hover:bg-white/10'
               }`}
             >
               Beranda
@@ -485,10 +514,10 @@ export default function PublicLayout() {
                     <Link
                       to={item.url}
                       onClick={() => !hasChildren && setIsMobileMenuOpen(false)}
-                      className={`flex-1 px-md py-3 rounded-xl font-label text-[14px] font-medium transition-colors ${
+                      className={`flex-1 px-md py-3 rounded-xl font-label text-[14px] font-semibold transition-colors ${
                         location.pathname === item.url
-                          ? 'bg-primary-tint text-primary border border-primary-border'
-                          : 'text-on-surface hover:bg-surface-subtle'
+                          ? 'bg-champagne-gold text-[#073A2C]'
+                          : 'text-white/90 hover:bg-white/10'
                       }`}
                     >
                       {item.label}
@@ -498,11 +527,11 @@ export default function PublicLayout() {
                         type="button"
                         onClick={() => setActiveDropdown(isOpen ? null : item.id)}
                         aria-label={`Submenu ${item.label}`}
-                        className="w-11 h-11 rounded-xl bg-surface border border-outline-subtle flex items-center justify-center text-on-surface-muted"
+                        className="w-11 h-11 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-champagne-gold"
                       >
                         <ChevronDown
                           className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-                          strokeWidth={1.5}
+                          strokeWidth={2}
                         />
                       </button>
                     )}
@@ -517,8 +546,8 @@ export default function PublicLayout() {
                           onClick={() => setIsMobileMenuOpen(false)}
                           className={`flex items-center gap-sm px-md py-2.5 rounded-lg font-label text-[13px] font-medium transition-colors ${
                             location.pathname === child.url
-                              ? 'bg-primary-tint text-primary'
-                              : 'text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle'
+                              ? 'bg-white/15 text-champagne-gold'
+                              : 'text-white/80 hover:text-white hover:bg-white/8'
                           }`}
                         >
                           <span className="w-1.5 h-1.5 rounded-full bg-champagne-gold" aria-hidden="true" />
@@ -532,126 +561,142 @@ export default function PublicLayout() {
             })}
           </div>
 
-          <div className="p-md border-t border-outline-subtle bg-surface">
+          <div className="p-md border-t border-white/15 bg-[#073A2C]">
             <Link
               to={ctaUrl.startsWith('http') ? '/kontak' : ctaUrl}
               onClick={() => setIsMobileMenuOpen(false)}
-              className="w-full inline-flex items-center justify-center gap-xs rounded-full bg-primary text-on-primary px-xl py-3 font-label text-[14px] font-medium hover:bg-primary-hover transition-colors"
+              className="w-full inline-flex items-center justify-center gap-xs rounded-xl bg-champagne-gold text-[#073A2C] px-xl py-3 font-label text-[14px] font-bold"
             >
               <span>{ctaLabel}</span>
-              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+              <ArrowRight className="w-4 h-4" strokeWidth={2} />
             </Link>
           </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <main className="flex-grow bg-surface-canvas">
+      <main className="flex-grow bg-surface">
         <ErrorBoundary>
           <Outlet />
         </ErrorBoundary>
       </main>
 
-      {/* 8. Minimalist Editorial Footer */}
-      <footer className="bg-surface-subtle border-t border-outline-subtle">
-        <div className="max-w-[1200px] mx-auto px-md sm:px-xl py-2xl">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-xl pb-2xl border-b border-outline-subtle">
+      {/* 8. Deep Emerald 4-Column Institutional Footer (Thursina-Inspired Architecture) */}
+      <footer className="bg-[#0B4F3C] text-white">
+        <div className="max-w-[1260px] mx-auto px-md sm:px-xl pt-2xl sm:pt-3xl pb-xl">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-xl pb-2xl border-b border-white/15">
             {/* Brand Column */}
-            <div className="md:col-span-5 flex flex-col gap-md">
+            <div className="md:col-span-4 flex flex-col gap-md">
               <div className="flex items-center gap-sm">
-                <PanyeppenEmblem size={32} />
+                <PanyeppenEmblem size={38} />
                 <div className="flex flex-col">
-                  <span className="font-title text-[16px] font-semibold text-on-surface leading-tight">
+                  <span className="font-display text-[17px] font-bold text-white leading-tight">
                     {brandName}
                   </span>
-                  <span className="font-label text-[12px] font-medium text-on-surface-muted leading-tight">
+                  <span className="font-label text-[12px] font-medium text-champagne-gold leading-tight">
                     {brandTagline}
                   </span>
                 </div>
               </div>
-              <p className="font-body text-[13px] leading-[19px] text-on-surface-muted max-w-[380px]">
+              <p className="font-body text-[13px] leading-[21px] text-white/75 max-w-[340px]">
                 {brandDescription}
               </p>
-              <div className="flex items-center gap-sm pt-xs">
-                {[
-                  { name: 'Instagram', url: settings?.instagram_url, icon: InstagramIcon },
-                  { name: 'Website Resmi', url: settings?.facebook_url || '/', icon: Globe },
-                  { name: 'YouTube', url: settings?.youtube_url, icon: YoutubeIcon },
-                  { name: 'Telegram', url: settings?.twitter_url, icon: Send },
-                ].map((social) => {
-                  const Icon = social.icon;
-                  return (
-                    <a
-                      key={social.name}
-                      href={social.url || '#'}
-                      target={social.url?.startsWith('http') ? '_blank' : undefined}
-                      rel={social.url?.startsWith('http') ? 'noreferrer' : undefined}
-                      aria-label={social.name}
-                      className="w-9 h-9 rounded-full bg-surface border border-outline-subtle flex items-center justify-center text-on-surface-muted hover:text-primary hover:border-primary-border transition-colors duration-150"
-                    >
-                      <Icon className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-                    </a>
-                  );
-                })}
-              </div>
             </div>
 
-            {/* Links Column */}
+            {/* Dynamic Menus Column */}
             <div className="md:col-span-3 flex flex-col gap-md">
-              <span className="font-label text-[13px] font-medium text-on-surface">Tautan</span>
+              <span className="font-display text-[15px] font-bold text-white">Navigasi Utama</span>
               <nav aria-label="Footer Navigation" className="grid grid-cols-2 md:grid-cols-1 gap-sm">
                 <Link
                   to="/"
-                  className="font-body text-[13px] text-on-surface-muted hover:text-on-surface transition-colors duration-150"
+                  className="inline-flex items-center gap-2 font-body text-[13px] text-white/80 hover:text-champagne-gold transition-colors duration-150"
                 >
-                  Beranda
+                  <ArrowRight className="w-3.5 h-3.5 text-champagne-gold shrink-0" strokeWidth={2} aria-hidden="true" />
+                  <span>Beranda</span>
                 </Link>
                 {menus.map((item) => (
                   <Link
                     key={item.id}
                     to={item.url}
-                    className="font-body text-[13px] text-on-surface-muted hover:text-on-surface transition-colors duration-150"
+                    className="inline-flex items-center gap-2 font-body text-[13px] text-white/80 hover:text-champagne-gold transition-colors duration-150"
                   >
-                    {item.label}
+                    <ArrowRight className="w-3.5 h-3.5 text-champagne-gold shrink-0" strokeWidth={2} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </Link>
+                ))}
+              </nav>
+            </div>
+
+            {/* Publications & Portal Column */}
+            <div className="md:col-span-2 flex flex-col gap-md">
+              <span className="font-display text-[15px] font-bold text-white">Layanan Portal</span>
+              <nav aria-label="Portal Links" className="flex flex-col gap-sm">
+                {[
+                  { label: 'News Pesantren', to: '/news-pesantren' },
+                  { label: 'Kalender Agenda', to: '/agenda' },
+                  { label: 'Pengumuman', to: '/pengumuman' },
+                  { label: 'Fasilitas', to: '/fasilitas' },
+                  { label: 'Lensa Galeri', to: '/galeri' },
+                ].map((link) => (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    className="inline-flex items-center gap-2 font-body text-[13px] text-white/80 hover:text-champagne-gold transition-colors duration-150"
+                  >
+                    <ArrowRight className="w-3.5 h-3.5 text-champagne-gold shrink-0" strokeWidth={2} aria-hidden="true" />
+                    <span>{link.label}</span>
                   </Link>
                 ))}
               </nav>
             </div>
 
             {/* Official Contact Column */}
-            <div className="md:col-span-4 flex flex-col gap-md">
-              <span className="font-label text-[13px] font-medium text-on-surface">Official</span>
+            <div className="md:col-span-3 flex flex-col gap-md">
+              <span className="font-display text-[15px] font-bold text-white">Kontak Resmi</span>
               <div className="flex flex-col gap-md">
                 <div className="flex items-start gap-sm">
-                  <MapPin className="w-4 h-4 text-primary mt-0.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-                  <div className="flex flex-col">
-                    <span className="font-label text-[12px] text-on-surface-muted">Lokasi</span>
-                    <span className="font-body text-[13px] text-on-surface">{contactAddress}</span>
-                  </div>
+                  <Phone className="w-4 h-4 text-champagne-gold mt-0.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="font-body text-[13px] text-white/85 tabular-nums">{contactPhone}</span>
                 </div>
                 <div className="flex items-start gap-sm">
-                  <Mail className="w-4 h-4 text-primary mt-0.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-                  <div className="flex flex-col">
-                    <span className="font-label text-[12px] text-on-surface-muted">Email</span>
-                    <span className="font-body text-[13px] text-on-surface">{contactEmail}</span>
-                  </div>
+                  <Mail className="w-4 h-4 text-champagne-gold mt-0.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="font-body text-[13px] text-white/85 break-all">{contactEmail}</span>
                 </div>
                 <div className="flex items-start gap-sm">
-                  <Phone className="w-4 h-4 text-primary mt-0.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-                  <div className="flex flex-col">
-                    <span className="font-label text-[12px] text-on-surface-muted">Telepon / WA</span>
-                    <span className="font-body text-[13px] text-on-surface tabular-nums">{contactPhone}</span>
-                  </div>
+                  <MapPin className="w-4 h-4 text-champagne-gold mt-0.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="font-body text-[13px] text-white/85 leading-relaxed">{contactAddress}</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="pt-lg flex flex-col sm:flex-row items-center justify-between gap-sm text-center sm:text-left">
-            <span className="font-label text-[12px] text-on-surface-muted">
+          <div className="pt-lg flex flex-col sm:flex-row items-center justify-between gap-md text-center sm:text-left">
+            <span className="font-label text-[12px] text-white/75">
               &copy; {new Date().getFullYear()} {brandName}. Hak Cipta Dilindungi.
             </span>
-            <span className="font-label text-[12px] text-on-surface-muted">Portal Resmi Pesantren</span>
+
+            <div className="flex items-center gap-sm">
+              {[
+                { name: 'Instagram', url: settings?.instagram_url, icon: InstagramIcon },
+                { name: 'Website Resmi', url: settings?.facebook_url || '/', icon: Globe },
+                { name: 'YouTube', url: settings?.youtube_url, icon: YoutubeIcon },
+                { name: 'Telegram', url: settings?.twitter_url, icon: Send },
+              ].map((social) => {
+                const Icon = social.icon;
+                return (
+                  <a
+                    key={social.name}
+                    href={social.url || '#'}
+                    target={social.url?.startsWith('http') ? '_blank' : undefined}
+                    rel={social.url?.startsWith('http') ? 'noreferrer' : undefined}
+                    aria-label={social.name}
+                    className="w-9 h-9 rounded-full border border-champagne-gold/75 flex items-center justify-center text-champagne-gold hover:bg-champagne-gold hover:text-[#073A2C] transition-colors duration-150"
+                  >
+                    <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                  </a>
+                );
+              })}
+            </div>
           </div>
         </div>
       </footer>
