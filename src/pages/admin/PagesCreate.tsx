@@ -35,6 +35,11 @@ function slugify(text: string): string {
     .replace(/ +/g, '-');
 }
 
+function hasEditorContent(html: string): boolean {
+  const plainText = html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+  return plainText.length > 0 || /<img\b/i.test(html);
+}
+
 export default function PagesCreate() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -70,12 +75,17 @@ export default function PagesCreate() {
       return;
     }
 
-    setError(null);
     const postStatus = targetStatus || status;
+    if (postStatus === 'published' && !hasEditorContent(content)) {
+      setError('Isi konten laman wajib ditulis sebelum diterbitkan (atau pilih Simpan Draf).');
+      return;
+    }
+
+    setError(null);
 
     createMutation.mutate({
       title,
-      content,
+      content: hasEditorContent(content) ? content : '',
       meta_title: metaTitle,
       meta_description: metaDescription,
       status: postStatus,
@@ -147,7 +157,15 @@ export default function PagesCreate() {
                 className="w-full font-headline text-2xl sm:text-3xl font-semibold text-on-surface border-none focus:outline-none focus:ring-0 placeholder:text-on-surface-muted/40 bg-transparent"
               />
             </div>
-            <div className="p-4">
+            <div className="p-4 space-y-2">
+              <div className="flex items-center justify-between px-1">
+                <label className="text-xs font-medium text-on-surface-muted">
+                  Isi Konten Laman <span className="text-red-500">*</span>
+                </label>
+                <span className="text-[11px] text-on-surface-muted">
+                  Klik di area putih bawah untuk mulai menulis
+                </span>
+              </div>
               <RichTextEditor
                 ref={editorRef}
                 content={content}

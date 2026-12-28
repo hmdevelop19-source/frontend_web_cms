@@ -36,6 +36,11 @@ function slugify(text: string): string {
     .replace(/ +/g, '-');
 }
 
+function hasEditorContent(html: string): boolean {
+  const plainText = html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+  return plainText.length > 0 || /<img\b/i.test(html);
+}
+
 export default function PagesEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -131,16 +136,17 @@ export default function PagesEdit() {
       setError('Judul laman tidak boleh kosong.');
       return;
     }
-    if (!content.trim()) {
-      setError('Konten laman tidak boleh kosong.');
+    const nextStatus = targetStatus || status;
+    if (nextStatus === 'published' && !hasEditorContent(content)) {
+      setError('Isi konten laman wajib diisi sebelum diterbitkan (atau pilih Simpan Draf).');
       return;
     }
     setError(null);
     updateMutation.mutate(
       {
         title,
-        content,
-        status: targetStatus || status,
+        content: hasEditorContent(content) ? content : '',
+        status: nextStatus,
         image_id: imageId,
         meta_title: metaTitle,
         meta_description: metaDescription,
@@ -235,7 +241,15 @@ export default function PagesEdit() {
                 className="w-full font-headline text-2xl sm:text-3xl font-semibold text-on-surface border-none focus:outline-none focus:ring-0 placeholder:text-on-surface-muted/40 bg-transparent"
               />
             </div>
-            <div className="p-4">
+            <div className="p-4 space-y-2">
+              <div className="flex items-center justify-between px-1">
+                <label className="text-xs font-medium text-on-surface-muted">
+                  Isi Konten Laman <span className="text-red-500">*</span>
+                </label>
+                <span className="text-[11px] text-on-surface-muted">
+                  Klik di area editor untuk menyunting konten
+                </span>
+              </div>
               <RichTextEditor
                 ref={editorRef}
                 content={content}
