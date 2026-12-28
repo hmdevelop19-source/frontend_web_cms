@@ -429,7 +429,11 @@ export default function Home() {
 
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-b from-[#041F17]/72 via-[#073A2C]/55 to-[#041F17]/82"
+            className="absolute inset-0 bg-gradient-to-b from-[#041F17]/42 via-[#073A2C]/18 to-[#041F17]/52"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(4,31,23,0.36)_0%,rgba(4,31,23,0.10)_55%,transparent_82%)]"
           />
 
           {/* Centered Editorial Content */}
