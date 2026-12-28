@@ -228,11 +228,54 @@ export default function Home() {
     }
   };
 
+  const rawVideoUrl = video?.youtube_url || video?.video_url || '';
+  const rawVideoId = getYouTubeID(rawVideoUrl);
+  const videoId = rawVideoId && rawVideoId !== 'dQw4w9WgXcQ' ? rawVideoId : null;
+  const videoUrl = rawVideoId === 'dQw4w9WgXcQ' ? '' : rawVideoUrl;
+  const isDirectVideoFile = Boolean(videoUrl && /\.(mp4|webm|ogg)(\?|$)/i.test(videoUrl));
+  const modalVideoEmbedUrl = videoId
+    ? `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`
+    : videoUrl;
+
+  // Defer ambient MP4 video hydration after initial paint & respect data-saver/viewport visibility
+  useEffect(() => {
+    if (!isDirectVideoFile || typeof window === 'undefined') return;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (conn?.saveData || reduced) return;
+
+    const timer = window.setTimeout(() => setShouldLoadAmbientVideo(true), 600);
+    return () => window.clearTimeout(timer);
+  }, [isDirectVideoFile]);
+
+  useEffect(() => {
+    const el = heroRef.current;
+    const vid = heroVideoRef.current;
+    if (!el || !vid || !shouldLoadAmbientVideo) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          vid.play().catch(() => {});
+        } else {
+          vid.pause();
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldLoadAmbientVideo]);
+
   if (isLoading) {
     return (
       <div className="bg-surface min-h-screen px-3 sm:px-6 pt-3 sm:pt-5 pb-2xl">
-        <Skeleton height="580px" className="rounded-[28px] sm:rounded-[36px]" />
-        <div className="max-w-[1200px] mx-auto px-md sm:px-xl pt-2xl grid grid-cols-1 md:grid-cols-3 gap-lg">
+        <div className="rounded-[26px] sm:rounded-[36px] min-h-[540px] sm:min-h-[600px] lg:min-h-[660px] bg-[#0B4F3C] flex flex-col items-center justify-center p-lg gap-md animate-pulse">
+          <div className="w-40 h-4 rounded-full bg-white/15" />
+          <div className="w-3/4 max-w-xl h-12 rounded-2xl bg-white/15" />
+          <div className="w-1/2 max-w-md h-5 rounded-xl bg-white/10" />
+        </div>
+        <div className="max-w-[1260px] mx-auto px-md sm:px-xl pt-2xl grid grid-cols-1 md:grid-cols-3 gap-lg">
           <Skeleton height="320px" className="rounded-2xl" />
           <Skeleton height="320px" className="rounded-2xl" />
           <Skeleton height="320px" className="rounded-2xl" />
@@ -291,45 +334,6 @@ export default function Home() {
   const photoTwo = gallery[1]?.file_path
     ? getImageUrl(gallery[1].file_path)
     : facilities[1]?.image_url || '/hero-panyeppen.jpg';
-
-  const rawVideoUrl = video?.youtube_url || video?.video_url || '';
-  const rawVideoId = getYouTubeID(rawVideoUrl);
-  const videoId = rawVideoId && rawVideoId !== 'dQw4w9WgXcQ' ? rawVideoId : null;
-  const videoUrl = rawVideoId === 'dQw4w9WgXcQ' ? '' : rawVideoUrl;
-  const isDirectVideoFile = Boolean(videoUrl && /\.(mp4|webm|ogg)(\?|$)/i.test(videoUrl));
-  const modalVideoEmbedUrl = videoId
-    ? `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`
-    : videoUrl;
-
-  // Defer ambient MP4 video hydration after initial paint & respect data-saver/viewport visibility
-  useEffect(() => {
-    if (!isDirectVideoFile || typeof window === 'undefined') return;
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (conn?.saveData || reduced) return;
-
-    const timer = window.setTimeout(() => setShouldLoadAmbientVideo(true), 600);
-    return () => window.clearTimeout(timer);
-  }, [isDirectVideoFile]);
-
-  useEffect(() => {
-    const el = heroRef.current;
-    const vid = heroVideoRef.current;
-    if (!el || !vid || !shouldLoadAmbientVideo) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          vid.play().catch(() => {});
-        } else {
-          vid.pause();
-        }
-      },
-      { threshold: 0.1 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [shouldLoadAmbientVideo]);
 
   const philosophyCards = [
     {

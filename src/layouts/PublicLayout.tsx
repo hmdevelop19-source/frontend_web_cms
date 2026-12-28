@@ -578,7 +578,7 @@ export default function PublicLayout() {
 
       {/* Main Content */}
       <main className="flex-grow bg-surface">
-        <ErrorBoundary>
+        <ErrorBoundary topDarkBar={isTransparentHeroNav}>
           <Outlet />
         </ErrorBoundary>
       </main>
