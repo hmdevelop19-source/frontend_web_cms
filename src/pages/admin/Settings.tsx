@@ -65,6 +65,11 @@ interface SettingsData {
   home_recognition_eyebrow: string;
   home_recognition_title: string;
   home_recognition_subtitle: string;
+  preloader_enabled: string;
+  preloader_min_ms: string;
+  preloader_max_ms: string;
+  preloader_text: string;
+  hero_slide_interval_ms: string;
 }
 
 const DEFAULT_SETTINGS: SettingsData = {
@@ -115,6 +120,11 @@ const DEFAULT_SETTINGS: SettingsData = {
   home_recognition_eyebrow: DEFAULT_RECOGNITION_SECTION.eyebrow,
   home_recognition_title: DEFAULT_RECOGNITION_SECTION.title,
   home_recognition_subtitle: DEFAULT_RECOGNITION_SECTION.subtitle,
+  preloader_enabled: 'true',
+  preloader_min_ms: '400',
+  preloader_max_ms: '3200',
+  preloader_text: 'Menyiapkan Portal...',
+  hero_slide_interval_ms: '5000',
 };
 
 export default function Settings() {

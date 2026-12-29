@@ -7,48 +7,18 @@ const SEEDED_NAMES = ['CMS Pesantren Modern', 'Pesantren Modern Digital', 'Porta
 const SEEDED_TAGLINES = ['Membangun Generasi Madani', 'Mencetak Generasi Qurani di Era Digital'];
 
 function PreloaderEmblem({ logoUrl, brandName }: { logoUrl?: string; brandName: string }) {
-  if (logoUrl) {
-    return (
-      <img
-        src={logoUrl}
-        alt={brandName}
-        className="w-12 h-12 object-contain brightness-0 invert"
-      />
-    );
-  }
-
   return (
-    <svg
-      width={44}
-      height={44}
-      viewBox="0 0 36 36"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <path
-        d="M18 3L5.5 7.5V16.8C5.5 24.6 10.8 31.4 18 33.5C25.2 31.4 30.5 24.6 30.5 16.8V7.5L18 3Z"
-        fill="#073A2C"
-      />
-      <path
-        d="M18 6.2L8.2 9.7V16.8C8.2 23.1 12.4 28.6 18 30.4C23.6 28.6 27.8 23.1 27.8 16.8V9.7L18 6.2Z"
-        stroke="#C5A047"
-        strokeWidth="1.2"
-      />
-      <path
-        d="M18 11.2C16.2 13 14.2 14.2 13 14.6V22.4C14.8 21.8 16.6 22.3 18 23.4C19.4 22.3 21.2 21.8 23 22.4V14.6C21.8 14.2 19.8 13 18 11.2Z"
-        stroke="#FFFFFF"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-      <line x1="18" y1="12.5" x2="18" y2="23.2" stroke="#C5A047" strokeWidth="1.2" />
-    </svg>
+    <img
+      src={logoUrl || '/logo.png'}
+      alt={brandName}
+      className="w-12 h-12 object-contain"
+    />
   );
 }
 
 /**
- * Branded Panyeppen Preloader (Thursina-inspired spinning gold ring around emblem).
- * Used both as Suspense fallback and adaptive initial portal preloader.
+ * Branded Panyeppen Preloader (spinning Champagne Gold ring around site/default logo).
+ * Wait durations and status text can be configured from Admin Settings.
  */
 export default function PageLoader({
   fadingOut = false,
@@ -67,7 +37,7 @@ export default function PageLoader({
     settings?.site_tagline && !SEEDED_TAGLINES.includes(settings.site_tagline)
       ? settings.site_tagline
       : "Otak Amerika Berhati Ka'bah";
-  const logoUrl = settings?.site_logo ? getImageUrl(settings.site_logo) : undefined;
+  const logoUrl = settings?.site_logo ? getImageUrl(settings.site_logo) : '/logo.png';
 
   return (
     <div
@@ -105,7 +75,7 @@ export default function PageLoader({
             className="absolute inset-2 rounded-full border border-champagne-gold/25 border-b-white/40 animate-spin"
             style={{ animationDuration: '1.6s', animationDirection: 'reverse' }}
           />
-          <div className="w-16 h-16 rounded-2xl bg-white/8 backdrop-blur-md border border-white/15 flex items-center justify-center shadow-[0_12px_32px_rgba(0,0,0,0.28)]">
+          <div className="w-16 h-16 rounded-2xl bg-white/95 border border-white/30 flex items-center justify-center shadow-[0_12px_32px_rgba(0,0,0,0.28)] p-1.5">
             <PreloaderEmblem logoUrl={logoUrl} brandName={brandName} />
           </div>
         </div>
@@ -129,34 +99,47 @@ export default function PageLoader({
 
 /**
  * Adaptive initial portal preloader:
- * Stays visible while initial API queries or hero assets are still loading,
- * dismisses immediately once ready (no artificial delay), and guarantees exit within 3.2s.
+ * Respects Admin Settings (`preloader_enabled`, `preloader_min_ms`, `preloader_max_ms`, `preloader_text`),
+ * stays visible during initial queries/assets, and guarantees exit within max wait time.
  */
 export function AdaptiveInitialPreloader() {
   const isFetching = useIsFetching();
-  const [minGracePassed, setMinGracePassed] = useState(false);
+  const settings = useSettingsStore((s) => s.settings);
+
+  const isEnabled = settings?.preloader_enabled !== 'false';
+  const parsedMin = Number(settings?.preloader_min_ms);
+  const parsedMax = Number(settings?.preloader_max_ms);
+  const minWaitMs = Number.isFinite(parsedMin) ? Math.min(15000, Math.max(0, parsedMin)) : 400;
+  const maxWaitMs = Number.isFinite(parsedMax)
+    ? Math.max(minWaitMs, Math.min(30000, Math.max(500, parsedMax)))
+    : Math.max(minWaitMs, 3200);
+
+  const [minGracePassed, setMinGracePassed] = useState(minWaitMs === 0);
   const [heroImageReady, setHeroImageReady] = useState(false);
   const [forceReady, setForceReady] = useState(false);
-  const [fadingOut, setFadingOut] = useState(false);
   const [unmounted, setUnmounted] = useState(false);
 
-  // Allow React Query hooks in child route to register + minimum 160ms visual smoothness
   useEffect(() => {
-    const graceTimer = window.setTimeout(() => setMinGracePassed(true), 160);
-    const safetyTimer = window.setTimeout(() => setForceReady(true), 3200);
+    if (!isEnabled) return;
+    const graceTimer = window.setTimeout(() => setMinGracePassed(true), minWaitMs);
+    const safetyTimer = window.setTimeout(() => setForceReady(true), maxWaitMs);
     return () => {
       window.clearTimeout(graceTimer);
       window.clearTimeout(safetyTimer);
     };
-  }, []);
+  }, [isEnabled, minWaitMs, maxWaitMs]);
 
-  // Preload aerial hero poster + warm up ambient video header so video starts immediately
   useEffect(() => {
+    if (!isEnabled) return;
     let cancelled = false;
+    let completeTimer: number | undefined;
     const img = new Image();
     img.src = '/hero-poster.jpg';
+
     if (img.complete) {
-      setHeroImageReady(true);
+      completeTimer = window.setTimeout(() => {
+        if (!cancelled) setHeroImageReady(true);
+      }, 0);
     } else {
       img.onload = () => {
         if (!cancelled) setHeroImageReady(true);
@@ -173,26 +156,29 @@ export function AdaptiveInitialPreloader() {
 
     return () => {
       cancelled = true;
+      if (completeTimer !== undefined) window.clearTimeout(completeTimer);
       vid.src = '';
     };
-  }, []);
+  }, [isEnabled]);
 
   const isReady = forceReady || (minGracePassed && heroImageReady && isFetching === 0);
 
   useEffect(() => {
-    if (!isReady || fadingOut) return;
-    setFadingOut(true);
+    if (!isEnabled || !isReady) return;
     const unmountTimer = window.setTimeout(() => setUnmounted(true), 320);
     return () => window.clearTimeout(unmountTimer);
-  }, [isReady, fadingOut]);
+  }, [isEnabled, isReady]);
 
-  if (unmounted) return null;
+  if (!isEnabled || unmounted) return null;
 
-  const statusText = !heroImageReady
+  const customStatus = settings?.preloader_text?.trim();
+  const statusText = customStatus
+    ? customStatus
+    : !heroImageReady
     ? 'Memuat Visual Kampus...'
     : isFetching > 0
     ? 'Menyelaraskan Data Portal...'
     : 'Siap Digunakan';
 
-  return <PageLoader fadingOut={fadingOut} statusText={statusText} />;
+  return <PageLoader fadingOut={isReady} statusText={statusText} />;
 }

@@ -170,6 +170,11 @@ export interface Settings {
   home_recognition_eyebrow?: string;
   home_recognition_title?: string;
   home_recognition_subtitle?: string;
+  preloader_enabled?: string;
+  preloader_min_ms?: string;
+  preloader_max_ms?: string;
+  preloader_text?: string;
+  hero_slide_interval_ms?: string;
 }
 
 export interface Recognition {

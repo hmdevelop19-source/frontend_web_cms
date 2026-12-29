@@ -160,14 +160,19 @@ export default function Home() {
   const facilities = useMemo(() => data?.facilities ?? [], [data?.facilities]);
   const recognitions = useMemo(() => data?.recognitions ?? [], [data?.recognitions]);
 
+  const parsedSlideInterval = Number(settings?.hero_slide_interval_ms);
+  const slideIntervalMs = Number.isFinite(parsedSlideInterval)
+    ? Math.min(60000, Math.max(1500, parsedSlideInterval))
+    : 5000;
+
   useEffect(() => {
     if (banners.length > 1) {
       const timer = setInterval(() => {
         setCurrentSlide((prev) => (prev + 1) % banners.length);
-      }, 5000);
+      }, slideIntervalMs);
       return () => clearInterval(timer);
     }
-  }, [banners.length]);
+  }, [banners.length, slideIntervalMs]);
 
   const activeBanner = banners[currentSlide] || banners[0];
 

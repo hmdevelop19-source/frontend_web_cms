@@ -33,9 +33,7 @@ const SEO = ({
       <meta name="description" content={metaDescription} />
       
       {/* Favicon */}
-      {settings?.site_favicon && (
-        <link rel="icon" type="image/png" href={getImageUrl(settings.site_favicon)} />
-      )}
+      <link rel="icon" type="image/png" href={settings?.site_favicon ? getImageUrl(settings.site_favicon) : '/logo.png'} />
       
       {/* Open Graph / Facebook */}
       <meta property="og:type" content={type} />

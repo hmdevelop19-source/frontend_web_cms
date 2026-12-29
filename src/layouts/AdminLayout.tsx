@@ -29,24 +29,16 @@ import {
 import { useAuthStore } from '../store/authStore';
 import api from '../lib/api';
 import type { Settings as SiteSettings } from '../types';
+import { getImageUrl } from '../lib/utils';
 import ErrorBoundary from '../components/ErrorBoundary';
 
-function AdminEmblem() {
+function AdminEmblem({ logoUrl }: { logoUrl?: string }) {
   return (
-    <svg width={32} height={32} viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M18 3L5.5 7.5V16.8C5.5 24.6 10.8 31.4 18 33.5C25.2 31.4 30.5 24.6 30.5 16.8V7.5L18 3Z" fill="#0B4F3C" />
-      <path
-        d="M18 6.2L8.2 9.7V16.8C8.2 23.1 12.4 28.6 18 30.4C23.6 28.6 27.8 23.1 27.8 16.8V9.7L18 6.2Z"
-        stroke="#C5A047"
-        strokeWidth="1.2"
-      />
-      <path
-        d="M18 11.5C15.8 13.5 14 15.8 14 18.8V23.5H22V18.8C22 15.8 20.2 13.5 18 11.5Z"
-        stroke="#FFFFFF"
-        strokeWidth="1.35"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <img
+      src={logoUrl || '/logo.png'}
+      alt="Logo Panyeppen"
+      className="w-8 h-8 object-contain shrink-0 rounded-lg bg-white/95 p-0.5 shadow-xs"
+    />
   );
 }
 
@@ -126,20 +118,17 @@ export default function AdminLayout() {
   }, [logout, navigate]);
 
   useEffect(() => {
+    let link = document.querySelector("link[rel*='icon']") as HTMLLinkElement;
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.getElementsByTagName('head')[0].appendChild(link);
+    }
+
     if (settings?.site_favicon) {
-      let link = document.querySelector("link[rel*='icon']") as HTMLLinkElement;
-      if (!link) {
-        link = document.createElement('link');
-        link.rel = 'icon';
-        document.getElementsByTagName('head')[0].appendChild(link);
-      }
-
-      const baseUrl = import.meta.env.VITE_STORAGE_URL || '';
-      const faviconPath = settings.site_favicon.startsWith('http')
-        ? settings.site_favicon
-        : `${baseUrl}${settings.site_favicon.startsWith('/') ? '' : '/'}${settings.site_favicon}`;
-
-      link.href = faviconPath;
+      link.href = getImageUrl(settings.site_favicon);
+    } else {
+      link.href = '/logo.png';
     }
   }, [settings]);
 
@@ -173,7 +162,7 @@ export default function AdminLayout() {
       >
         <div className="h-16 flex items-center justify-between px-5 border-b border-white/10 shrink-0">
           <Link to="/admin" onClick={closeMobileMenu} className="flex items-center gap-3 min-w-0">
-            <AdminEmblem />
+            <AdminEmblem logoUrl={settings?.site_logo ? getImageUrl(settings.site_logo) : undefined} />
             <div className="flex flex-col min-w-0">
               <span className="font-headline text-[13px] font-semibold tracking-tight text-white truncate">
                 Panyeppen CMS

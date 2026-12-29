@@ -23,15 +23,13 @@ export default function Login() {
 
   useEffect(() => {
     document.title = `Masuk Portal — PP. Miftahul Ulum Panyeppen`;
-    if (settings?.site_favicon) {
-      let link = document.querySelector("link[rel*='icon']") as HTMLLinkElement;
-      if (!link) {
-        link = document.createElement('link');
-        link.rel = 'icon';
-        document.getElementsByTagName('head')[0].appendChild(link);
-      }
-      link.href = getImageUrl(settings.site_favicon);
+    let link = document.querySelector("link[rel*='icon']") as HTMLLinkElement;
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.getElementsByTagName('head')[0].appendChild(link);
     }
+    link.href = settings?.site_favicon ? getImageUrl(settings.site_favicon) : '/logo.png';
   }, [settings]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -65,12 +63,11 @@ export default function Login() {
       {/* Left Editorial Brand Panel (Desktop) */}
       <div className="hidden lg:flex lg:w-1/2 lg:sticky lg:top-0 lg:h-screen relative bg-surface-subtle border-r border-outline-subtle flex-col justify-between p-xl xl:p-2xl overflow-hidden">
         <Link to="/" className="relative z-10 inline-flex items-center gap-sm w-fit">
-          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M18 3L5.5 7.5V16.8C5.5 24.6 10.8 31.4 18 33.5C25.2 31.4 30.5 24.6 30.5 16.8V7.5L18 3Z" fill="#0B4F3C" />
-            <path d="M18 6.2L8.2 9.7V16.8C8.2 23.1 12.4 28.6 18 30.4C23.6 28.6 27.8 23.1 27.8 16.8V9.7L18 6.2Z" stroke="#C5A047" strokeWidth="1" />
-            <path d="M18 11.2C16.2 13 14.2 14.2 13 14.6V22.4C14.8 21.8 16.6 22.3 18 23.4C19.4 22.3 21.2 21.8 23 22.4V14.6C21.8 14.2 19.8 13 18 11.2Z" stroke="#FFFFFF" strokeWidth="1.3" strokeLinejoin="round" />
-            <line x1="18" y1="12.5" x2="18" y2="23.2" stroke="#C5A047" strokeWidth="1.2" />
-          </svg>
+          <img
+            src={settings?.site_logo ? getImageUrl(settings.site_logo) : '/logo.png'}
+            alt="Logo PP. Miftahul Ulum Panyeppen"
+            className="w-10 h-10 object-contain shrink-0 rounded-xl bg-white p-0.5 border border-outline-subtle"
+          />
           <div>
             <span className="font-title text-[16px] font-semibold text-on-surface block leading-tight">
               PP. Miftahul Ulum Panyeppen

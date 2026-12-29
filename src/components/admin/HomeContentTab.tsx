@@ -30,6 +30,11 @@ interface HomeContentTabProps {
     home_recognition_eyebrow?: string;
     home_recognition_title?: string;
     home_recognition_subtitle?: string;
+    preloader_enabled?: string;
+    preloader_min_ms?: string;
+    preloader_max_ms?: string;
+    preloader_text?: string;
+    hero_slide_interval_ms?: string;
   };
   onChangeField: (name: string, value: string) => void;
   onSelectPhilosophyImage: (index: number) => void;
@@ -453,6 +458,91 @@ export default function HomeContentTab({
               value={settings.home_recognition_subtitle || ''}
               onChange={(e) => onChangeField('home_recognition_subtitle', e.target.value)}
               className="w-full border border-slate-200 bg-slate-50/50 rounded-lg px-4 py-2.5 text-sm resize-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 5. Waktu Tunggu Preloader & Interval Slider */}
+      <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden">
+        <div className="bg-slate-50/50 border-b border-slate-100 px-8 py-5">
+          <h2 className="text-sm font-bold text-slate-800">Layar Tunggu (Preloader) &amp; Waktu Pergantian Hero</h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Atur durasi tampilan layar loading berlogo saat pengunjung pertama membuka portal (1000 ms = 1 detik). Logo default memakai /logo.png atau Logo Utama di Tab Identitas.
+          </p>
+        </div>
+
+        <div className="p-8 space-y-6">
+          <label className="flex items-center gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings.preloader_enabled !== 'false'}
+              onChange={(e) => onChangeField('preloader_enabled', e.target.checked ? 'true' : 'false')}
+              className="rounded border-slate-300 text-primary focus:ring-primary w-4 h-4"
+            />
+            <span className="text-sm font-semibold text-slate-700">
+              Aktifkan Layar Preloader Berlogo Saat Membuka Website
+            </span>
+          </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                Waktu Tunggu Minimum (ms)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={15000}
+                step={100}
+                value={settings.preloader_min_ms ?? '400'}
+                onChange={(e) => onChangeField('preloader_min_ms', e.target.value)}
+                className="w-full border border-slate-200 bg-slate-50/50 rounded-lg px-4 py-2.5 text-sm font-semibold tabular-nums"
+              />
+              <p className="text-[11px] text-slate-400">Default: 400 ms (0,4 detik). Isi 1500–2000 jika ingin lebih lama.</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                Batas Maksimal Tunggu (ms)
+              </label>
+              <input
+                type="number"
+                min={500}
+                max={30000}
+                step={100}
+                value={settings.preloader_max_ms ?? '3200'}
+                onChange={(e) => onChangeField('preloader_max_ms', e.target.value)}
+                className="w-full border border-slate-200 bg-slate-50/50 rounded-lg px-4 py-2.5 text-sm font-semibold tabular-nums"
+              />
+              <p className="text-[11px] text-slate-400">Default: 3200 ms. Layar otomatis terbuka walau aset belum selesai.</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                Interval Slider Hero (ms)
+              </label>
+              <input
+                type="number"
+                min={1500}
+                max={60000}
+                step={500}
+                value={settings.hero_slide_interval_ms ?? '5000'}
+                onChange={(e) => onChangeField('hero_slide_interval_ms', e.target.value)}
+                className="w-full border border-slate-200 bg-slate-50/50 rounded-lg px-4 py-2.5 text-sm font-semibold tabular-nums"
+              />
+              <p className="text-[11px] text-slate-400">Default: 5000 ms (5 detik per slide banner).</p>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Teks Status Preloader</label>
+            <input
+              type="text"
+              value={settings.preloader_text ?? 'Menyiapkan Portal...'}
+              onChange={(e) => onChangeField('preloader_text', e.target.value)}
+              placeholder="Menyiapkan Portal..."
+              className="w-full border border-slate-200 bg-slate-50/50 rounded-lg px-4 py-2.5 text-sm"
             />
           </div>
         </div>
