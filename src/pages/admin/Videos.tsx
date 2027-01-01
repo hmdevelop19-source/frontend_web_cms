@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
+import { getYouTubeID } from '../../lib/utils';
 import { useAuthStore } from '../../store/authStore';
 import type { Video as VideoType, PaginatedResponse } from '../../types';
 import TablePagination from '../../components/ui/TablePagination';
@@ -61,12 +62,6 @@ export default function Videos() {
   const videos = data?.data || [];
   const total = data?.meta?.total ?? data?.total ?? videos.length;
   const meta = data?.meta ?? data;
-
-  const getYouTubeID = (url: string) => {
-    const regExp = /^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-    const match = url.match(regExp);
-    return match && match[2].length === 11 ? match[2] : null;
-  };
 
   return (
     <div className="max-w-7xl space-y-6">

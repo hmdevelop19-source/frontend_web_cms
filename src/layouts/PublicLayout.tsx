@@ -39,7 +39,17 @@ const DEFAULT_PUBLIC_MENUS: Menu[] = [
       { id: -23, label: 'Kalender Agenda', url: '/agenda', order: 3, is_active: true },
     ],
   },
-  { id: -3, label: 'Galeri', url: '/galeri', order: 3, is_active: true },
+  {
+    id: -3,
+    label: 'Galeri',
+    url: '/galeri',
+    order: 3,
+    is_active: true,
+    children: [
+      { id: -31, label: 'Foto Kegiatan', url: '/galeri', order: 1, is_active: true },
+      { id: -32, label: 'Video Dokumentasi', url: '/video', order: 2, is_active: true },
+    ],
+  },
   { id: -4, label: 'Kontak', url: '/kontak', order: 4, is_active: true },
 ];
 
@@ -235,6 +245,7 @@ export default function PublicLayout() {
     '/silsilah-pengasuh',
     '/fasilitas',
     '/galeri',
+    '/video',
     '/agenda',
     '/pengumuman',
     '/kontak',
@@ -278,8 +289,8 @@ export default function PublicLayout() {
           isTransparentHeroNav
             ? 'fixed top-3 sm:top-5 inset-x-0 px-5 sm:px-10'
             : hasHeroBanner
-            ? 'header-sticky-enter fixed top-0 inset-x-0 bg-[#0B4F3C]/95 backdrop-blur-xl border-b border-white/10 shadow-[0_10px_30px_-10px_rgba(7,58,44,0.4)]'
-            : 'sticky top-0 inset-x-0 bg-[#0B4F3C]/95 backdrop-blur-xl border-b border-white/10 shadow-[0_10px_30px_-10px_rgba(7,58,44,0.35)]'
+            ? 'header-sticky-enter fixed top-0 inset-x-0 bg-primary/95 backdrop-blur-xl border-b border-white/10 shadow-[0_10px_30px_-10px_rgba(7,58,44,0.4)]'
+            : 'sticky top-0 inset-x-0 bg-primary/95 backdrop-blur-xl border-b border-white/10 shadow-[0_10px_30px_-10px_rgba(7,58,44,0.35)]'
         }`}
       >
         <div
@@ -385,11 +396,11 @@ export default function PublicLayout() {
                           <Link
                             key={child.id}
                             to={child.url}
-                            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-[#073A2C] hover:bg-[#073A2C]/10 transition-colors duration-150 group/item"
+                            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-primary-deep hover:bg-primary-deep/10 transition-colors duration-150 group/item"
                           >
                             <span>{child.label}</span>
                             <ArrowRight
-                              className="w-3.5 h-3.5 text-[#073A2C] opacity-0 -translate-x-1 group-hover/item:opacity-100 group-hover/item:translate-x-0 transition-all duration-150"
+                              className="w-3.5 h-3.5 text-primary-deep opacity-0 -translate-x-1 group-hover/item:opacity-100 group-hover/item:translate-x-0 transition-all duration-150"
                               strokeWidth={2}
                             />
                           </Link>
@@ -418,7 +429,7 @@ export default function PublicLayout() {
                 href={ctaUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="btn-thursina hidden sm:inline-flex items-center justify-center gap-1.5 rounded-xl bg-champagne-gold text-[#073A2C] px-lg py-2 font-label text-[13px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold/40"
+                className="btn-thursina hidden sm:inline-flex items-center justify-center gap-1.5 rounded-xl bg-champagne-gold text-primary-deep px-lg py-2 font-label text-[13px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold/40"
               >
                 <span>{ctaLabel}</span>
                 <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
@@ -426,7 +437,7 @@ export default function PublicLayout() {
             ) : (
               <Link
                 to={ctaUrl}
-                className="btn-thursina hidden sm:inline-flex items-center justify-center gap-1.5 rounded-xl bg-champagne-gold text-[#073A2C] px-lg py-2 font-label text-[13px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold/40"
+                className="btn-thursina hidden sm:inline-flex items-center justify-center gap-1.5 rounded-xl bg-champagne-gold text-primary-deep px-lg py-2 font-label text-[13px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold/40"
               >
                 <span>{ctaLabel}</span>
                 <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
@@ -438,7 +449,7 @@ export default function PublicLayout() {
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label={isMobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
-              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl bg-champagne-gold text-[#073A2C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold/40 transition-transform duration-150 active:scale-95"
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl bg-champagne-gold text-primary-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold/40 transition-transform duration-150 active:scale-95"
             >
               {isMobileMenuOpen ? (
                 <CloseIcon className="w-4.5 h-4.5" strokeWidth={2} />
@@ -461,11 +472,11 @@ export default function PublicLayout() {
           onClick={() => setIsMobileMenuOpen(false)}
         />
         <div
-          className={`absolute top-0 right-0 w-[86%] max-w-sm h-full bg-[#0B4F3C] text-white border-l border-white/10 shadow-2xl transition-transform duration-200 ease-out flex flex-col ${
+          className={`absolute top-0 right-0 w-[86%] max-w-sm h-full bg-primary text-white border-l border-white/10 shadow-2xl transition-transform duration-200 ease-out flex flex-col ${
             isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
-          <div className="px-lg h-16 flex items-center justify-between border-b border-white/15 bg-[#073A2C]">
+          <div className="px-lg h-16 flex items-center justify-between border-b border-white/15 bg-primary-deep">
             <div className="flex items-center gap-sm">
               <PanyeppenEmblem size={28} src={settings?.site_logo ? getImageUrl(settings.site_logo) : undefined} />
               <span className="font-display text-[15px] font-bold text-white">Navigasi Portal</span>
@@ -474,7 +485,7 @@ export default function PublicLayout() {
               type="button"
               onClick={() => setIsMobileMenuOpen(false)}
               aria-label="Tutup menu"
-              className="w-9 h-9 rounded-xl bg-champagne-gold text-[#073A2C] flex items-center justify-center"
+              className="w-9 h-9 rounded-xl bg-champagne-gold text-primary-deep flex items-center justify-center"
             >
               <CloseIcon className="w-4 h-4" strokeWidth={2} />
             </button>
@@ -486,7 +497,7 @@ export default function PublicLayout() {
               onClick={() => setIsMobileMenuOpen(false)}
               className={`px-md py-3 rounded-xl font-label text-[14px] font-semibold transition-colors ${
                 location.pathname === '/'
-                  ? 'bg-champagne-gold text-[#073A2C]'
+                  ? 'bg-champagne-gold text-primary-deep'
                   : 'text-white/90 hover:bg-white/10'
               }`}
             >
@@ -504,7 +515,7 @@ export default function PublicLayout() {
                       onClick={() => !hasChildren && setIsMobileMenuOpen(false)}
                       className={`flex-1 px-md py-3 rounded-xl font-label text-[14px] font-semibold transition-colors ${
                         location.pathname === item.url
-                          ? 'bg-champagne-gold text-[#073A2C]'
+                          ? 'bg-champagne-gold text-primary-deep'
                           : 'text-white/90 hover:bg-white/10'
                       }`}
                     >
@@ -549,11 +560,11 @@ export default function PublicLayout() {
             })}
           </div>
 
-          <div className="p-md border-t border-white/15 bg-[#073A2C]">
+          <div className="p-md border-t border-white/15 bg-primary-deep">
             <Link
               to={ctaUrl.startsWith('http') ? '/kontak' : ctaUrl}
               onClick={() => setIsMobileMenuOpen(false)}
-              className="w-full inline-flex items-center justify-center gap-xs rounded-xl bg-champagne-gold text-[#073A2C] px-xl py-3 font-label text-[14px] font-bold"
+              className="w-full inline-flex items-center justify-center gap-xs rounded-xl bg-champagne-gold text-primary-deep px-xl py-3 font-label text-[14px] font-bold"
             >
               <span>{ctaLabel}</span>
               <ArrowRight className="w-4 h-4" strokeWidth={2} />
@@ -570,7 +581,7 @@ export default function PublicLayout() {
       </main>
 
       {/* 8. Deep Emerald 4-Column Institutional Footer (Thursina-Inspired Architecture) */}
-      <footer className="bg-[#0B4F3C] text-white">
+      <footer className="bg-primary text-white">
         <div className="max-w-[1260px] mx-auto px-md sm:px-xl pt-2xl sm:pt-3xl pb-xl">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-xl pb-2xl border-b border-white/15">
             {/* Brand Column */}
@@ -625,6 +636,7 @@ export default function PublicLayout() {
                   { label: 'Pengumuman', to: '/pengumuman' },
                   { label: 'Fasilitas', to: '/fasilitas' },
                   { label: 'Lensa Galeri', to: '/galeri' },
+                  { label: 'Video Dokumentasi', to: '/video' },
                 ].map((link) => (
                   <Link
                     key={link.to}
@@ -660,7 +672,7 @@ export default function PublicLayout() {
 
           <div className="pt-lg flex flex-col sm:flex-row items-center justify-between gap-md text-center sm:text-left">
             <span className="font-label text-[12px] text-white/75">
-              &copy; {new Date().getFullYear()} {brandName}. Hak Cipta Dilindungi.
+              &copy; {new Date().getFullYear()} {settings?.site_full_name || brandName}. Hak Cipta Dilindungi.
             </span>
 
             <div className="flex items-center gap-sm">
@@ -678,7 +690,7 @@ export default function PublicLayout() {
                     target={social.url?.startsWith('http') ? '_blank' : undefined}
                     rel={social.url?.startsWith('http') ? 'noreferrer' : undefined}
                     aria-label={social.name}
-                    className="w-9 h-9 rounded-full border border-champagne-gold/75 flex items-center justify-center text-champagne-gold hover:bg-champagne-gold hover:text-[#073A2C] transition-colors duration-150"
+                    className="w-9 h-9 rounded-full border border-champagne-gold/75 flex items-center justify-center text-champagne-gold hover:bg-champagne-gold hover:text-primary-deep transition-colors duration-150"
                   >
                     <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                   </a>

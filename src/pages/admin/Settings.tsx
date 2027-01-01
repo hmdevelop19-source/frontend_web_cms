@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { useAuthStore } from '../../store/authStore';
+import { useSettingsStore } from '../../store/settingsStore';
 import { getImageUrl } from '../../lib/utils';
 import MediaSelector, { type MediaLibraryItem } from '../../components/admin/MediaSelector';
 import HomeContentTab from '../../components/admin/HomeContentTab';
@@ -37,8 +38,6 @@ interface SettingsData {
   site_description?: string;
   site_full_name: string;
   site_favicon: string;
-  header_right_text: string;
-  hide_top_bar: string;
   sidebar_banner_label: string;
   sidebar_banner_title: string;
   sidebar_banner_image: string;
@@ -92,8 +91,6 @@ const DEFAULT_SETTINGS: SettingsData = {
   site_description: '',
   site_full_name: '',
   site_favicon: '',
-  header_right_text: '',
-  hide_top_bar: 'false',
   sidebar_banner_label: 'PP. Miftahul Ulum Panyeppen',
   sidebar_banner_title: 'Membangun Masa Depan Berbasis Tradisi',
   sidebar_banner_image: '',
@@ -168,11 +165,12 @@ export default function Settings() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-settings'] });
       queryClient.invalidateQueries({ queryKey: ['home-data'] });
+      useSettingsStore.getState().fetchSettings();
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
     },
-    onError: () => {
-      alert('Gagal menyimpan pengaturan.');
+    onError: (err: { response?: { data?: { message?: string } } }) => {
+      alert(err.response?.data?.message || 'Gagal menyimpan pengaturan.');
     },
   });
 
@@ -584,22 +582,6 @@ export default function Settings() {
                         </div>
                         <div className="md:col-span-2">
                             <textarea name="site_description" value={settings.site_description || ''} onChange={handleChange} rows={3} className="w-full border border-slate-200 bg-slate-50/50 rounded-lg px-4 py-3 text-sm focus:ring-2 focus:ring-primary/10 transition-all resize-none" placeholder="Deskripsi singkat yang tampil di bagian bawah website" />
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 border-t border-slate-100">
-                        <div className="md:col-span-1">
-                            <label className="text-sm font-bold text-slate-700">Bilah Atas (Top Bar)</label>
-                        </div>
-                        <div className="md:col-span-2">
-                            <label className="flex items-center gap-3 cursor-pointer group">
-                                <div className="relative">
-                                    <input type="checkbox" name="hide_top_bar" checked={settings.hide_top_bar === 'true'} onChange={handleChange} className="sr-only" />
-                                    <div className={`block w-10 h-6 rounded-full transition-colors ${settings.hide_top_bar === 'true' ? 'bg-primary' : 'bg-slate-300'}`}></div>
-                                    <div className={`absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform ${settings.hide_top_bar === 'true' ? 'translate-x-4' : ''}`}></div>
-                                </div>
-                                <span className="text-sm font-semibold text-slate-700">Sembunyikan bilah atas putih (Mode Minimalis)</span>
-                            </label>
                         </div>
                     </div>
 

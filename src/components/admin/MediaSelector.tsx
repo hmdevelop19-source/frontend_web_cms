@@ -12,9 +12,10 @@ import {
   HardDrive,
   FileImage,
 } from 'lucide-react';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../../lib/api';
+import { useAuthStore } from '../../store/authStore';
 import Skeleton from '../ui/Skeleton';
 import { getImageUrl } from '../../lib/utils';
 
@@ -41,23 +42,37 @@ export default function MediaSelector({ isOpen, onClose, onSelect }: MediaSelect
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedItem, setSelectedItem] = useState<MediaLibraryItem | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const canManageMedia = useAuthStore((state) => state.canAccess('media'));
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchMedia = async () => {
+  const fetchMedia = useCallback(async (search: string, pageNumber: number) => {
     setIsLoading(true);
     try {
-      const response = await api.get('/media');
-      setMedia(response.data.data || []);
+      const response = await api.get('/media', {
+        params: { search: search || undefined, page: pageNumber, per_page: 48 },
+      });
+      const items: MediaLibraryItem[] = response.data.data || [];
+      setMedia((prev) => (pageNumber === 1 ? items : [...prev, ...items]));
+      setPage(pageNumber);
+      setLastPage(response.data.meta?.last_page ?? 1);
     } catch (err) {
       console.error('Error fetching media:', err);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
+
+  // Cari di server supaya media lama juga ditemukan
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = setTimeout(() => fetchMedia(searchTerm, 1), searchTerm ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [isOpen, searchTerm, fetchMedia]);
 
   useEffect(() => {
     if (isOpen) {
-      fetchMedia();
       setSelectedItem(null);
       document.body.style.overflow = 'hidden';
     } else {
@@ -98,18 +113,15 @@ export default function MediaSelector({ isOpen, onClose, onSelect }: MediaSelect
       await api.delete(`/media/${id}`);
       setMedia((prev) => prev.filter((item) => item.id !== id));
       if (selectedItem?.id === id) setSelectedItem(null);
-    } catch {
-      alert('Gagal menghapus media.');
+    } catch (err) {
+      const apiErr = err as { response?: { data?: { message?: string } } };
+      alert(apiErr.response?.data?.message || 'Gagal menghapus media.');
     }
   };
 
   if (!isOpen) return null;
 
   const getDisplayName = (item: MediaLibraryItem) => item.file_name || item.filename || 'Media';
-
-  const filteredMedia = media.filter((item) =>
-    getDisplayName(item).toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   const modalContent = (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-8">
@@ -192,6 +204,7 @@ export default function MediaSelector({ isOpen, onClose, onSelect }: MediaSelect
               className="hidden"
               accept="image/*"
             />
+            {canManageMedia && (
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -201,22 +214,23 @@ export default function MediaSelector({ isOpen, onClose, onSelect }: MediaSelect
               {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
               {isUploading ? 'Mengunggah...' : 'Unggah Media'}
             </button>
+            )}
           </div>
         </div>
 
         {/* Content Area */}
         <div className="flex-1 flex overflow-hidden">
           <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
-            {isLoading ? (
+            {isLoading && page === 1 ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
                 {[...Array(12)].map((_, i) => (
                   <Skeleton key={i} variant="rounded" className="aspect-square w-full" />
                 ))}
               </div>
-            ) : filteredMedia.length > 0 ? (
+            ) : media.length > 0 ? (
               viewMode === 'grid' ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 pb-6">
-                  {filteredMedia.map((item) => (
+                  {media.map((item) => (
                     <div
                       key={item.id}
                       onClick={() => setSelectedItem(item)}
@@ -252,7 +266,7 @@ export default function MediaSelector({ isOpen, onClose, onSelect }: MediaSelect
                 </div>
               ) : (
                 <div className="space-y-2 pb-6">
-                  {filteredMedia.map((item) => (
+                  {media.map((item) => (
                     <div
                       key={item.id}
                       onClick={() => setSelectedItem(item)}
@@ -284,6 +298,18 @@ export default function MediaSelector({ isOpen, onClose, onSelect }: MediaSelect
                 <p className="text-xs text-on-surface-muted mt-1">Coba kata kunci lain atau unggah berkas baru</p>
               </div>
             )}
+            {page < lastPage && (
+              <div className="pb-4 text-center">
+                <button
+                  type="button"
+                  onClick={() => fetchMedia(searchTerm, page + 1)}
+                  disabled={isLoading}
+                  className="px-5 py-2 rounded-full border border-outline-subtle text-xs font-medium text-on-surface hover:bg-surface-subtle disabled:opacity-50"
+                >
+                  {isLoading ? 'Memuat...' : 'Muat Lebih Banyak'}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Preview Sidebar (Inspector) */}
@@ -293,7 +319,7 @@ export default function MediaSelector({ isOpen, onClose, onSelect }: MediaSelect
                 <h3 className="text-xs font-semibold text-on-surface-muted uppercase tracking-wider">
                   Detail Media
                 </h3>
-                {selectedItem && (
+                {selectedItem && canManageMedia && (
                   <button
                     type="button"
                     onClick={() => handleDelete(selectedItem.id)}

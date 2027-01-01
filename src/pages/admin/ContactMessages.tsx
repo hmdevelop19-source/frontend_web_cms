@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useDeferredValue, useState } from 'react';
 import { Mail, Trash2, Eye, RefreshCw, Loader2, MailOpen, CheckCheck, Clock, Search } from 'lucide-react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
-import type { ContactMessage } from '../../types';
+import TablePagination from '../../components/ui/TablePagination';
+import type { ContactMessage, PaginatedResponse } from '../../types';
 
 const statusConfig: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
   unread: {
@@ -27,12 +28,18 @@ export default function ContactMessages() {
   const [selectedMessage, setSelectedMessage] = useState<ContactMessage | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(25);
+  const search = useDeferredValue(searchTerm);
 
-  const { data: messagesData, isLoading } = useQuery<ContactMessage[]>({
-    queryKey: ['admin-messages', filterStatus],
+  const { data: messagesData, isLoading } = useQuery<PaginatedResponse<ContactMessage>>({
+    queryKey: ['admin-messages', filterStatus, search, page, perPage],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
-      const response = await api.get('/contact-messages', { params: { status: filterStatus } });
-      return response.data.data || response.data;
+      const response = await api.get('/contact-messages', {
+        params: { status: filterStatus, search: search || undefined, page, per_page: perPage },
+      });
+      return response.data;
     },
   });
 
@@ -47,7 +54,8 @@ export default function ContactMessages() {
   const updateStatusMutation = useMutation({
     mutationFn: ({ id, status }: { id: number; status: string }) =>
       api.patch(`/contact-messages/${id}/status`, { status }),
-    onSuccess: () => {
+    onSuccess: (res) => {
+      setSelectedMessage(res.data.data ?? res.data);
       queryClient.invalidateQueries({ queryKey: ['admin-messages'] });
       queryClient.invalidateQueries({ queryKey: ['admin-messages-unread-count'] });
     },
@@ -84,16 +92,10 @@ export default function ContactMessages() {
     deleteMutation.mutate(id);
   };
 
-  const messages = messagesData || [];
+  const messages = messagesData?.data ?? [];
+  const meta = messagesData?.meta;
   const unreadCount = unreadCountData || 0;
   const isDeleting = deleteMutation.isPending;
-
-  const filtered = messages.filter(
-    (m) =>
-      m.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.subject?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   return (
     <div className="max-w-7xl space-y-6">
@@ -137,7 +139,10 @@ export default function ContactMessages() {
                 type="text"
                 placeholder="Cari pengirim..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(1);
+                }}
                 className="w-full pl-10 pr-4 py-2 bg-surface-subtle/50 border border-outline-subtle rounded-full text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
               />
             </div>
@@ -147,7 +152,10 @@ export default function ContactMessages() {
                 <button
                   key={s}
                   type="button"
-                  onClick={() => setFilterStatus(s)}
+                  onClick={() => {
+                    setFilterStatus(s);
+                    setPage(1);
+                  }}
                   className={`py-2 rounded-full text-xs font-medium transition-colors border ${
                     filterStatus === s
                       ? 'bg-primary text-on-primary border-primary'
@@ -166,14 +174,14 @@ export default function ContactMessages() {
                 <Loader2 className="w-6 h-6 animate-spin text-primary" />
                 <p className="text-xs font-medium text-on-surface-muted">Memuat pesan...</p>
               </div>
-            ) : filtered.length === 0 ? (
+            ) : messages.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-on-surface-muted text-center px-6">
                 <Mail className="w-10 h-10 opacity-25 mb-3" />
                 <p className="text-sm font-medium">Tidak ada pesan ditemukan</p>
               </div>
             ) : (
               <div className="divide-y divide-outline-subtle max-h-[560px] overflow-y-auto custom-scrollbar">
-                {filtered.map((msg) => (
+                {messages.map((msg) => (
                   <div
                     key={msg.id}
                     onClick={() => handleView(msg)}
@@ -216,6 +224,17 @@ export default function ContactMessages() {
               </div>
             )}
           </div>
+
+          {meta && meta.total > 0 && (
+            <TablePagination
+              currentPage={meta.current_page}
+              lastPage={meta.last_page}
+              total={meta.total}
+              perPage={perPage}
+              onPageChange={setPage}
+              onPerPageChange={setPerPage}
+            />
+          )}
         </div>
 
         <div className="flex-1">
@@ -235,9 +254,6 @@ export default function ContactMessages() {
                     <span className="inline-flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5" />
                       {new Date(selectedMessage.created_at).toLocaleString('id-ID')}
-                    </span>
-                    <span className="bg-surface-subtle text-on-surface-muted px-2 py-0.5 rounded-full">
-                      IP: {selectedMessage.ip_address || 'Unknown'}
                     </span>
                   </div>
                 </div>
@@ -261,7 +277,7 @@ export default function ContactMessages() {
 
               <div className="p-6 border-t border-outline-subtle bg-surface flex flex-wrap items-center gap-3">
                 <a
-                  href={`mailto:${selectedMessage.email}?subject=Re: ${selectedMessage.subject}`}
+                  href={`mailto:${selectedMessage.email}?subject=${encodeURIComponent(`Re: ${selectedMessage.subject || 'Pesan Anda'}`)}`}
                   className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-primary px-6 py-2.5 rounded-full text-xs font-semibold transition-colors"
                 >
                   <Mail className="w-4 h-4" /> Balas Pesan

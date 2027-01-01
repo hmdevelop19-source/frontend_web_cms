@@ -152,7 +152,7 @@ export default function AdminLayout() {
 
       {/* Sidebar - Panyeppen Deep Forest Emerald Workspace */}
       <aside
-        className={`w-[264px] bg-gradient-to-b from-[#073A2C] via-[#0B4F3C] to-[#063225] border-r border-white/10 text-white flex-col flex-shrink-0 z-50 transition-transform duration-300 ease-out shadow-xl overflow-hidden ${
+        className={`w-[264px] bg-gradient-to-b from-primary-deep via-primary to-[#063225] border-r border-white/10 text-white flex-col flex-shrink-0 z-50 transition-transform duration-300 ease-out shadow-xl overflow-hidden ${
           isMobileMenuOpen ? 'fixed inset-y-0 left-0 flex translate-x-0' : 'hidden md:flex translate-x-0'
         }`}
       >

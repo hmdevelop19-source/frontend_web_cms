@@ -21,3 +21,6 @@ export const getImageUrl = (path: string | null | undefined): string => {
   
   return `${baseUrl}/storage${cleanPath}`;
 };
+
+export const getYouTubeID = (url?: string | null): string | null =>
+  url?.match(/(?:youtu\.be\/|\/(?:v|embed|shorts|live)\/|[?&]v=)([\w-]{11})(?![\w-])/)?.[1] ?? null;

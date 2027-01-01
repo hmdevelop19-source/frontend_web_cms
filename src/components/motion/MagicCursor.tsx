@@ -125,11 +125,11 @@ export default function MagicCursor() {
         }`}
       >
         {isPlay ? (
-          <div className="w-14 h-14 rounded-full bg-white/88 backdrop-blur-md border border-white/60 shadow-[0_12px_32px_rgba(7,58,44,0.28)] flex items-center justify-center text-[#073A2C] scale-100 transition-transform duration-150">
+          <div className="w-14 h-14 rounded-full bg-white/88 backdrop-blur-md border border-white/60 shadow-[0_12px_32px_rgba(7,58,44,0.28)] flex items-center justify-center text-primary-deep scale-100 transition-transform duration-150">
             <Play className="w-5 h-5 ml-0.5 fill-current" strokeWidth={1.75} />
           </div>
         ) : isPill ? (
-          <div className="px-4 py-1.5 rounded-full bg-[#073A2C]/90 backdrop-blur-md border border-champagne-gold/40 text-white font-display text-[11px] font-bold tracking-wider uppercase shadow-lg transition-transform duration-150">
+          <div className="px-4 py-1.5 rounded-full bg-primary-deep/90 backdrop-blur-md border border-champagne-gold/40 text-white font-display text-[11px] font-bold tracking-wider uppercase shadow-lg transition-transform duration-150">
             {mode === 'drag' ? 'Geser' : 'Lihat'}
           </div>
         ) : (

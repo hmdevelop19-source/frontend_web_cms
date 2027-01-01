@@ -144,13 +144,12 @@ export interface Settings {
   stats_institusi?: string;
   site_description?: string;
   site_full_name?: string;
-  header_right_text?: string;
-  hide_top_bar?: string;
   sidebar_banner_label?: string;
   sidebar_banner_title?: string;
   sidebar_banner_image?: string;
   header_logo_style?: 'logo_name' | 'landscape';
   site_logo_landscape?: string;
+  login_bg_image?: string;
   header_button_label?: string;
   header_button_url?: string;
   home_why_eyebrow?: string;

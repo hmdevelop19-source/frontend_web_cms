@@ -60,6 +60,7 @@ const Kontak = lazy(() => import('../pages/public/Kontak'));
 const PublicGaleri = lazy(() => import('../pages/public/PublicGaleri'));
 const FasilitasPublic = lazy(() => import('../pages/public/Fasilitas'));
 const PageDetail = lazy(() => import('../pages/public/PageDetail'));
+const VideoPublic = lazy(() => import('../pages/public/Video'));
 const Publications = lazy(() => import('../pages/public/Publications'));
 
 // Lazy Loaded Pages - Auth
@@ -121,6 +122,7 @@ const KontakPage = Loadable(Kontak);
 const PublicGaleriPage = Loadable(PublicGaleri);
 const FasilitasPublicPage = Loadable(FasilitasPublic);
 const PageDetailPage = Loadable(PageDetail);
+const VideoPublicPage = Loadable(VideoPublic);
 const PublicationsPage = Loadable(Publications);
 const LoginPage = Loadable(Login);
 
@@ -147,6 +149,7 @@ export const router = createBrowserRouter([
       { path: 'pengumuman/:slug', element: <AnnouncementDetailPublicPage /> },
       { path: 'kontak', element: <KontakPage /> },
       { path: 'galeri', element: <PublicGaleriPage /> },
+      { path: 'video', element: <VideoPublicPage /> },
       { path: 'fasilitas', element: <FasilitasPublicPage /> },
       { path: 'publikasi', element: <PublicationsPage /> },
     ],

@@ -62,6 +62,16 @@ export default function Login() {
     <div className="min-h-screen w-full bg-surface-canvas flex flex-col lg:flex-row font-body">
       {/* Left Editorial Brand Panel (Desktop) */}
       <div className="hidden lg:flex lg:w-1/2 lg:sticky lg:top-0 lg:h-screen relative bg-surface-subtle border-r border-outline-subtle flex-col justify-between p-xl xl:p-2xl overflow-hidden">
+        {settings?.login_bg_image && (
+          <>
+            <img
+              src={getImageUrl(settings.login_bg_image)}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div aria-hidden="true" className="absolute inset-0 bg-surface-subtle/80" />
+          </>
+        )}
         <Link to="/" className="relative z-10 inline-flex items-center gap-sm w-fit">
           <img
             src={settings?.site_logo ? getImageUrl(settings.site_logo) : '/logo.png'}

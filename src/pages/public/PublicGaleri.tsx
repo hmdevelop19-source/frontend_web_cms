@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Image as ImageIcon, X } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
 import { useSettingsStore } from '../../store/settingsStore';
 import Skeleton from '../../components/ui/Skeleton';
 import EditorialPageHeader from '../../components/ui/EditorialPageHeader';
 import { BentoReveal, BentoSpotlightCard } from '../../components/motion/ScrollEffects';
-import type { Media } from '../../types';
+import type { Media, PaginatedResponse } from '../../types';
 
 export default function PublicGaleri() {
   const [activeCategory, setActiveCategory] = useState('Semua');
@@ -15,13 +15,19 @@ export default function PublicGaleri() {
   const settings = useSettingsStore((state) => state.settings);
   const siteName = settings?.site_name || 'PP. Miftahul Ulum Panyeppen';
 
-  const { data: media = [], isLoading, isError, refetch } = useQuery<Media[]>({
-    queryKey: ['public-gallery'],
-    queryFn: async () => {
-      const response = await api.get('/public/gallery');
-      return response.data.data || [];
+  const { data, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+    queryKey: ['public-gallery', activeCategory],
+    queryFn: async ({ pageParam }) => {
+      const response = await api.get<PaginatedResponse<Media>>('/public/gallery', {
+        params: { page: pageParam, category: activeCategory === 'Semua' ? undefined : activeCategory },
+      });
+      return response.data;
     },
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.meta && last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined,
   });
+  const filteredMedia = data?.pages.flatMap((p) => p.data) ?? [];
 
   useEffect(() => {
     document.title = `Lensa Pesantren — ${siteName}`;
@@ -29,11 +35,6 @@ export default function PublicGaleri() {
   }, [siteName]);
 
   const categories = ['Semua', 'Kegiatan', 'Sarana', 'Prestasi', 'Acara', 'Lainnya'];
-
-  const filteredMedia =
-    activeCategory === 'Semua'
-      ? media
-      : media.filter((item) => item.category === activeCategory);
 
   const handleNext = useCallback(
     (e?: React.MouseEvent) => {
@@ -152,6 +153,19 @@ export default function PublicGaleri() {
             <p className="font-body text-[14px] text-on-surface-muted">
               Dokumentasi visual untuk kategori ini akan segera hadir.
             </p>
+          </div>
+        )}
+
+        {hasNextPage && (
+          <div className="pt-xl text-center">
+            <button
+              type="button"
+              onClick={() => fetchNextPage()}
+              disabled={isFetchingNextPage}
+              className="rounded-full bg-primary text-on-primary px-xl py-2.5 font-label text-[13px] font-medium hover:bg-primary-hover transition-colors disabled:opacity-60"
+            >
+              {isFetchingNextPage ? 'Memuat...' : 'Muat Lebih Banyak'}
+            </button>
           </div>
         )}
       </section>

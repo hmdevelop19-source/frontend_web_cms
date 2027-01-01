@@ -39,7 +39,7 @@ class ErrorBoundary extends Component<Props, State> {
 
       return (
         <div>
-          {this.props.topDarkBar && <div className="h-24 bg-[#0B4F3C] w-full" aria-hidden="true" />}
+          {this.props.topDarkBar && <div className="h-24 bg-primary w-full" aria-hidden="true" />}
           <div className="min-h-[400px] flex flex-col items-center justify-center p-8 text-center bg-slate-50/50 rounded-3xl border-2 border-dashed border-slate-200 animate-in fade-in zoom-in duration-500">
           <div className="w-16 h-16 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mb-6 shadow-lg shadow-red-600/10">
             <AlertTriangle className="w-8 h-8" />

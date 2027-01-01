@@ -39,7 +39,7 @@ export default function PublicationCard({ post, index, basePath = '/berita' }: P
           ) : (
             <EditorialCover title={categoryLabel} variant={index} />
           )}
-          <span className="absolute top-md left-md inline-flex items-center rounded-full bg-champagne-gold text-[#073A2C] px-md py-1 font-label text-[11px] font-bold tracking-wide uppercase shadow-sm">
+          <span className="absolute top-md left-md inline-flex items-center rounded-full bg-champagne-gold text-primary-deep px-md py-1 font-label text-[11px] font-bold tracking-wide uppercase shadow-sm">
             {categoryLabel}
           </span>
         </div>

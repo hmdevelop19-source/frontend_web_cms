@@ -28,7 +28,7 @@ export default function PageDetail() {
     return (
       <div className="bg-surface min-h-screen pb-section">
         <div className="px-3 sm:px-6 pt-3 sm:pt-5">
-          <div className="rounded-[24px] sm:rounded-[34px] h-56 bg-[#0B4F3C] animate-pulse" />
+          <div className="rounded-[24px] sm:rounded-[34px] h-56 bg-primary animate-pulse" />
         </div>
         <div className="max-w-[960px] mx-auto px-md sm:px-xl py-2xl space-y-lg">
           <Skeleton height="360px" className="rounded-2xl" />
@@ -40,7 +40,7 @@ export default function PageDetail() {
   if (error || !page) {
     return (
       <div className="bg-surface min-h-screen pb-section">
-        <div className="h-24 bg-[#0B4F3C] w-full" aria-hidden="true" />
+        <div className="h-24 bg-primary w-full" aria-hidden="true" />
         <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-md py-3xl">
           <h1 className="font-headline text-[28px] font-semibold text-on-surface mb-sm">Halaman Tidak Ditemukan</h1>
           <p className="font-body text-[15px] text-on-surface-muted mb-lg">

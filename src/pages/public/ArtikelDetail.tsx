@@ -79,7 +79,7 @@ export default function ArtikelDetail() {
           {/* Left Column (8 cols) */}
           <article className="lg:col-span-8 flex flex-col gap-xl">
             <BentoReveal>
-              <div className="rounded-[24px] sm:rounded-[28px] overflow-hidden border border-[#0B4F3C]/12 bg-surface-subtle">
+              <div className="rounded-[24px] sm:rounded-[28px] overflow-hidden border border-primary/12 bg-surface-subtle">
                 <img
                   src={coverImage}
                   alt={title}
@@ -101,7 +101,7 @@ export default function ArtikelDetail() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-lg font-body text-[16px] sm:text-[17px] leading-[1.8] text-on-surface">
-                  <blockquote className="rounded-2xl bg-surface-tinted border border-[#0B4F3C]/15 p-lg flex gap-md items-start">
+                  <blockquote className="rounded-2xl bg-surface-tinted border border-primary/15 p-lg flex gap-md items-start">
                     <Quote className="w-5 h-5 text-champagne-gold shrink-0 mt-1" strokeWidth={1.75} />
                     <p className="font-display text-[17px] leading-[27px] font-bold text-primary">
                       “Barangsiapa mempelajari ilmu tanpa memulainya dengan mempelajari adab, maka ia telah mengundang
@@ -145,7 +145,7 @@ export default function ArtikelDetail() {
               <button
                 type="button"
                 onClick={handleCopy}
-                className="btn-thursina inline-flex items-center justify-center gap-2 rounded-xl bg-champagne-gold text-[#073A2C] px-6 py-2.5 font-display text-[13px] font-bold shrink-0"
+                className="btn-thursina inline-flex items-center justify-center gap-2 rounded-xl bg-champagne-gold text-primary-deep px-6 py-2.5 font-display text-[13px] font-bold shrink-0"
               >
                 {copied && <Check className="w-4 h-4" strokeWidth={2} />}
                 <span>{copied ? 'Tautan Disalin' : 'Salin Tautan'}</span>

@@ -28,7 +28,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { useSettingsStore } from '../../store/settingsStore';
-import { getImageUrl } from '../../lib/utils';
+import { getImageUrl, getYouTubeID } from '../../lib/utils';
 import {
   DEFAULT_PHILOSOPHY_SECTION,
   DEFAULT_QUICK_SECTION,
@@ -51,13 +51,6 @@ import {
   TextMaskReveal,
 } from '../../components/motion/ScrollEffects';
 import type { Agenda, Announcement, HomeData, Post } from '../../types';
-
-const getYouTubeID = (url: string): string | null => {
-  if (!url) return null;
-  const regExp = /^.*(?:youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-  const match = url.match(regExp);
-  return match && match[1].length === 11 ? match[1] : null;
-};
 
 const SEEDED_PLACEHOLDER_EMAILS = ['info@pesantren.ac.id', 'info@lembaga.ac.id'];
 const SEEDED_PLACEHOLDER_PHONES = ['+62 812 3456 789', '0812-3456-7890', '081234567890'];
@@ -206,7 +199,7 @@ export default function Home() {
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': 'EducationalOrganization',
-    name: settings?.site_name || 'PP. Miftahul Ulum Panyeppen',
+    name: settings?.site_full_name || settings?.site_name || 'PP. Miftahul Ulum Panyeppen',
     description:
       settings?.site_description ||
       'Portal Resmi PP. Miftahul Ulum Panyeppen — Otak Amerika Berhati Ka’bah.',
@@ -282,7 +275,7 @@ export default function Home() {
   if (isLoading) {
     return (
       <div className="bg-surface min-h-screen px-3 sm:px-6 pt-3 sm:pt-5 pb-2xl">
-        <div className="rounded-[26px] sm:rounded-[36px] min-h-[640px] sm:min-h-[740px] lg:min-h-[calc(100vh-36px)] xl:min-h-[820px] bg-[#073A2C] flex flex-col items-center justify-center p-lg gap-sm">
+        <div className="rounded-[26px] sm:rounded-[36px] min-h-[640px] sm:min-h-[740px] lg:min-h-[calc(100vh-36px)] xl:min-h-[820px] bg-primary-deep flex flex-col items-center justify-center p-lg gap-sm">
           <div className="w-10 h-10 rounded-full border-2 border-white/15 border-t-champagne-gold animate-spin" />
           <p className="font-label text-[12px] font-semibold tracking-[0.14em] uppercase text-champagne-gold/90">
             Menyiapkan Beranda...
@@ -392,7 +385,7 @@ export default function Home() {
           onClick={() => {
             if (modalVideoEmbedUrl) setActiveVideoUrl(modalVideoEmbedUrl);
           }}
-          className={`relative rounded-[26px] sm:rounded-[36px] overflow-hidden min-h-[640px] sm:min-h-[740px] lg:min-h-[calc(100vh-36px)] xl:min-h-[820px] flex items-center justify-center bg-[#073A2C] shadow-[0_28px_70px_-24px_rgba(11,79,60,0.45)] group ${
+          className={`relative rounded-[26px] sm:rounded-[36px] overflow-hidden min-h-[640px] sm:min-h-[740px] lg:min-h-[calc(100vh-36px)] xl:min-h-[820px] flex items-center justify-center bg-primary-deep shadow-[0_28px_70px_-24px_rgba(11,79,60,0.45)] group ${
             modalVideoEmbedUrl ? 'cursor-pointer' : ''
           }`}
         >
@@ -429,7 +422,7 @@ export default function Home() {
 
           <div
             aria-hidden="true"
-            className="absolute inset-0 z-[2] bg-gradient-to-b from-[#041F17]/42 via-[#073A2C]/18 to-[#041F17]/52"
+            className="absolute inset-0 z-[2] bg-gradient-to-b from-[#041F17]/42 via-primary-deep/18 to-[#041F17]/52"
           />
           <div
             aria-hidden="true"
@@ -469,7 +462,7 @@ export default function Home() {
               >
                 <Link
                   to={activeBanner?.link_url || '/publikasi'}
-                  className="btn-thursina group/btn inline-flex items-center justify-center gap-2.5 rounded-xl bg-champagne-gold text-[#073A2C] px-7 py-3.5 font-display text-[14px] sm:text-[15px] font-bold shadow-[0_14px_30px_-10px_rgba(197,160,71,0.5)]"
+                  className="btn-thursina group/btn inline-flex items-center justify-center gap-2.5 rounded-xl bg-champagne-gold text-primary-deep px-7 py-3.5 font-display text-[14px] sm:text-[15px] font-bold shadow-[0_14px_30px_-10px_rgba(197,160,71,0.5)]"
                 >
                   <span>Selengkapnya</span>
                   <ArrowRight
@@ -491,7 +484,7 @@ export default function Home() {
                     type="button"
                     onClick={() => setActiveVideoUrl(modalVideoEmbedUrl)}
                     aria-label="Putar Video Profil Pesantren"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/15 backdrop-blur-md border border-white/30 text-white px-5 py-3.5 font-display text-[14px] font-semibold hover:bg-white hover:text-[#073A2C] transition-colors duration-150"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/15 backdrop-blur-md border border-white/30 text-white px-5 py-3.5 font-display text-[14px] font-semibold hover:bg-white hover:text-primary-deep transition-colors duration-150"
                   >
                     <Play className="w-4 h-4 fill-current" strokeWidth={1.75} aria-hidden="true" />
                     <span>Putar Video</span>
@@ -511,7 +504,7 @@ export default function Home() {
                   setCurrentSlide((prev) => (prev - 1 + banners.length) % banners.length);
                 }}
                 aria-label="Slide sebelumnya"
-                className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white absolute left-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-champagne-gold hover:text-[#073A2C] z-20"
+                className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white absolute left-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-champagne-gold hover:text-primary-deep z-20"
               >
                 <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
               </button>
@@ -522,7 +515,7 @@ export default function Home() {
                   setCurrentSlide((prev) => (prev + 1) % banners.length);
                 }}
                 aria-label="Slide berikutnya"
-                className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white absolute right-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-champagne-gold hover:text-[#073A2C] z-20"
+                className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white absolute right-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-champagne-gold hover:text-primary-deep z-20"
               >
                 <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
               </button>
@@ -580,7 +573,7 @@ export default function Home() {
                 <BentoReveal key={post.id} delay={idx * 40} className="h-full">
                   <Link
                     to={`/berita/${post.slug}`}
-                    className="group h-full rounded-[22px] bg-surface border border-[#0B4F3C]/12 p-4 sm:p-5 shadow-[0_10px_30px_-15px_rgba(11,79,60,0.08)] hover:shadow-[0_18px_40px_-14px_rgba(11,79,60,0.14)] hover:-translate-y-1 transition-all duration-150 flex flex-col gap-md"
+                    className="group h-full rounded-[22px] bg-surface border border-primary/12 p-4 sm:p-5 shadow-[0_10px_30px_-15px_rgba(11,79,60,0.08)] hover:shadow-[0_18px_40px_-14px_rgba(11,79,60,0.14)] hover:-translate-y-1 transition-all duration-150 flex flex-col gap-md"
                   >
                     <div className="image-shine rounded-2xl overflow-hidden bg-surface-subtle aspect-[16/10] relative">
                       <CurtainReveal delay={idx * 40} className="w-full h-full">
@@ -595,7 +588,7 @@ export default function Home() {
                           <EditorialCover title={post.category?.name || 'Warta Pesantren'} variant={idx} />
                         )}
                       </CurtainReveal>
-                      <span className="absolute top-3 left-3 inline-flex items-center rounded-full bg-champagne-gold text-[#073A2C] px-3 py-1 font-label text-[11px] font-bold uppercase tracking-wide shadow-sm">
+                      <span className="absolute top-3 left-3 inline-flex items-center rounded-full bg-champagne-gold text-primary-deep px-3 py-1 font-label text-[11px] font-bold uppercase tracking-wide shadow-sm">
                         {post.category?.name || 'News Pesantren'}
                       </span>
                     </div>
@@ -630,7 +623,7 @@ export default function Home() {
           <BentoReveal className="mt-xl sm:mt-2xl flex justify-center">
             <Link
               to="/publikasi"
-              className="btn-thursina group/btn inline-flex items-center gap-2.5 rounded-xl bg-champagne-gold text-[#073A2C] px-8 py-3.5 font-display text-[14px] sm:text-[15px] font-bold shadow-sm"
+              className="btn-thursina group/btn inline-flex items-center gap-2.5 rounded-xl bg-champagne-gold text-primary-deep px-8 py-3.5 font-display text-[14px] sm:text-[15px] font-bold shadow-sm"
             >
               <span>Lihat Semua Warta</span>
               <ArrowRight
@@ -667,7 +660,7 @@ export default function Home() {
               const Icon = s.icon;
               return (
                 <BentoReveal delay={0}>
-                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
+                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-primary/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
                     <div className="flex flex-col gap-sm">
                       <div className="w-12 h-12 rounded-2xl bg-champagne-gold/15 border border-champagne-gold/30 flex items-center justify-center text-champagne-gold">
                         <Icon className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />
@@ -675,7 +668,7 @@ export default function Home() {
                       <h3 className="font-display text-[20px] font-extrabold text-primary">{s.label}</h3>
                       <p className="font-body text-[13px] leading-[20px] text-on-surface-muted">{s.desc}</p>
                     </div>
-                    <div className="pt-md border-t border-[#0B4F3C]/12">
+                    <div className="pt-md border-t border-primary/12">
                       <span className="font-display text-[42px] sm:text-[48px] leading-none font-extrabold text-primary tracking-[-0.03em] tabular-nums">
                         <AnimatedCounter value={s.val} />
                       </span>
@@ -687,7 +680,7 @@ export default function Home() {
 
             {/* Tile 2: Campus Visual Photo */}
             <CurtainReveal delay={40}>
-              <div className="image-shine group h-full min-h-[240px] rounded-[24px] overflow-hidden border border-[#0B4F3C]/12 bg-surface">
+              <div className="image-shine group h-full min-h-[240px] rounded-[24px] overflow-hidden border border-primary/12 bg-surface">
                 <img
                   src={photoOne}
                   alt="Aktivitas Santri PP. Miftahul Ulum Panyeppen"
@@ -703,7 +696,7 @@ export default function Home() {
               const Icon = s.icon;
               return (
                 <BentoReveal delay={80}>
-                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
+                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-primary/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
                     <div className="flex flex-col gap-sm">
                       <div className="w-12 h-12 rounded-2xl bg-champagne-gold/15 border border-champagne-gold/30 flex items-center justify-center text-champagne-gold">
                         <Icon className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />
@@ -711,7 +704,7 @@ export default function Home() {
                       <h3 className="font-display text-[20px] font-extrabold text-primary">{s.label}</h3>
                       <p className="font-body text-[13px] leading-[20px] text-on-surface-muted">{s.desc}</p>
                     </div>
-                    <div className="pt-md border-t border-[#0B4F3C]/12">
+                    <div className="pt-md border-t border-primary/12">
                       <span className="font-display text-[42px] sm:text-[48px] leading-none font-extrabold text-primary tracking-[-0.03em] tabular-nums">
                         <AnimatedCounter value={s.val} />
                       </span>
@@ -723,7 +716,7 @@ export default function Home() {
 
             {/* Tile 4: Campus Visual Photo 2 */}
             <CurtainReveal delay={100}>
-              <div className="image-shine group h-full min-h-[240px] rounded-[24px] overflow-hidden border border-[#0B4F3C]/12 bg-surface">
+              <div className="image-shine group h-full min-h-[240px] rounded-[24px] overflow-hidden border border-primary/12 bg-surface">
                 <img
                   src={photoTwo}
                   alt="Lingkungan Asri PP. Miftahul Ulum Panyeppen"
@@ -739,7 +732,7 @@ export default function Home() {
               const Icon = s.icon;
               return (
                 <BentoReveal delay={120}>
-                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
+                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-primary/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
                     <div className="flex flex-col gap-sm">
                       <div className="w-12 h-12 rounded-2xl bg-champagne-gold/15 border border-champagne-gold/30 flex items-center justify-center text-champagne-gold">
                         <Icon className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />
@@ -747,7 +740,7 @@ export default function Home() {
                       <h3 className="font-display text-[20px] font-extrabold text-primary">{s.label}</h3>
                       <p className="font-body text-[13px] leading-[20px] text-on-surface-muted">{s.desc}</p>
                     </div>
-                    <div className="pt-md border-t border-[#0B4F3C]/12">
+                    <div className="pt-md border-t border-primary/12">
                       <span className="font-display text-[42px] sm:text-[48px] leading-none font-extrabold text-primary tracking-[-0.03em] tabular-nums">
                         <AnimatedCounter value={s.val} />
                       </span>
@@ -763,7 +756,7 @@ export default function Home() {
               const Icon = s.icon;
               return (
                 <BentoReveal delay={220}>
-                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
+                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-primary/12 p-lg sm:p-xl flex flex-col justify-between gap-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)]">
                     <div className="flex flex-col gap-sm">
                       <div className="w-12 h-12 rounded-2xl bg-champagne-gold/15 border border-champagne-gold/30 flex items-center justify-center text-champagne-gold">
                         <Icon className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />
@@ -771,7 +764,7 @@ export default function Home() {
                       <h3 className="font-display text-[20px] font-extrabold text-primary">{s.label}</h3>
                       <p className="font-body text-[13px] leading-[20px] text-on-surface-muted">{s.desc}</p>
                     </div>
-                    <div className="pt-md border-t border-[#0B4F3C]/12">
+                    <div className="pt-md border-t border-primary/12">
                       <span className="font-display text-[42px] sm:text-[48px] leading-none font-extrabold text-primary tracking-[-0.03em] tabular-nums">
                         <AnimatedCounter value={s.val} />
                       </span>
@@ -812,7 +805,7 @@ export default function Home() {
               </BentoReveal>
 
               <BentoReveal delay={70}>
-                <BentoSpotlightCard className="rounded-[22px] bg-surface border border-[#0B4F3C]/12 shadow-[0_12px_36px_-16px_rgba(11,79,60,0.08)] divide-y divide-outline-subtle overflow-hidden">
+                <BentoSpotlightCard className="rounded-[22px] bg-surface border border-primary/12 shadow-[0_12px_36px_-16px_rgba(11,79,60,0.08)] divide-y divide-outline-subtle overflow-hidden">
                   {announcements.length > 0 ? (
                     announcements.slice(0, 4).map((item, idx) => {
                       const thumbImg = posts[idx]?.cover_image_obj?.file_path
@@ -924,7 +917,7 @@ export default function Home() {
                   <Link
                     to={card.to}
                     data-cursor="view"
-                    className="image-shine group relative block h-[340px] sm:h-[380px] rounded-[24px] overflow-hidden bg-[#073A2C] shadow-[0_18px_40px_-18px_rgba(11,79,60,0.28)]"
+                    className="image-shine group relative block h-[340px] sm:h-[380px] rounded-[24px] overflow-hidden bg-primary-deep shadow-[0_18px_40px_-18px_rgba(11,79,60,0.28)]"
                   >
                     <img
                       src={card.img}
@@ -934,7 +927,7 @@ export default function Home() {
                     />
                     <div
                       aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-t from-[#041F17]/95 via-[#073A2C]/45 to-transparent"
+                      className="absolute inset-0 bg-gradient-to-t from-[#041F17]/95 via-primary-deep/45 to-transparent"
                     />
                     <div className="relative z-10 h-full p-lg flex flex-col justify-between">
                       <div className="w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center text-champagne-gold">
@@ -987,8 +980,8 @@ export default function Home() {
               {recognitions.map((item, idx) => {
                 const logoSrc = item.logo_url || (item.logo_path ? getImageUrl(item.logo_path) : '');
                 const cardInner = (
-                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-[#0B4F3C]/12 p-6 shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] hover:shadow-[0_18px_40px_-14px_rgba(11,79,60,0.14)] hover:-translate-y-1 transition-all duration-150 flex flex-col items-center text-center justify-between gap-4 group">
-                    <div className="image-shine w-full h-24 rounded-2xl bg-surface-tinted/70 border border-[#0B4F3C]/10 flex items-center justify-center p-4 overflow-hidden">
+                  <BentoSpotlightCard className="h-full rounded-[24px] bg-surface border border-primary/12 p-6 shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] hover:shadow-[0_18px_40px_-14px_rgba(11,79,60,0.14)] hover:-translate-y-1 transition-all duration-150 flex flex-col items-center text-center justify-between gap-4 group">
+                    <div className="image-shine w-full h-24 rounded-2xl bg-surface-tinted/70 border border-primary/10 flex items-center justify-center p-4 overflow-hidden">
                       {logoSrc ? (
                         <img
                           src={logoSrc}
@@ -1056,7 +1049,7 @@ export default function Home() {
                 </div>
                 <Link
                   to="/fasilitas"
-                  className="btn-thursina group/btn inline-flex items-center gap-2 rounded-xl bg-champagne-gold text-[#073A2C] px-6 py-2.5 font-display text-[13px] font-bold w-fit"
+                  className="btn-thursina group/btn inline-flex items-center gap-2 rounded-xl bg-champagne-gold text-primary-deep px-6 py-2.5 font-display text-[13px] font-bold w-fit"
                 >
                   <span>Semua Fasilitas</span>
                   <ArrowRight
@@ -1069,7 +1062,7 @@ export default function Home() {
               <div className="flex overflow-x-auto sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-lg pb-sm sm:pb-0 -mx-md px-md sm:mx-0 sm:px-0 snap-x snap-mandatory scrollbar-hide">
                 {facilities.slice(0, 6).map((facility, i) => (
                   <BentoReveal key={facility.id} delay={i * 40} className="min-w-[82%] sm:min-w-0 snap-center">
-                    <BentoSpotlightCard className="rounded-[22px] bg-surface border border-[#0B4F3C]/12 shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] overflow-hidden flex flex-col h-full group p-4">
+                    <BentoSpotlightCard className="rounded-[22px] bg-surface border border-primary/12 shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] overflow-hidden flex flex-col h-full group p-4">
                       <div className="image-shine h-48 rounded-2xl bg-surface-subtle relative overflow-hidden">
                         <CurtainReveal delay={i * 40} className="w-full h-full">
                           {facility.image_url ? (
@@ -1128,7 +1121,7 @@ export default function Home() {
                 const Icon = item.iconComponent;
                 const tileContent = (
                   <>
-                    <div className="w-12 h-12 rounded-2xl bg-white/12 border border-white/15 flex items-center justify-center text-champagne-gold group-hover:bg-champagne-gold group-hover:text-[#073A2C] transition-colors duration-200">
+                    <div className="w-12 h-12 rounded-2xl bg-white/12 border border-white/15 flex items-center justify-center text-champagne-gold group-hover:bg-champagne-gold group-hover:text-primary-deep transition-colors duration-200">
                       <Icon className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
                     </div>
                     <div className="flex flex-col gap-0.5">
@@ -1166,7 +1159,7 @@ export default function Home() {
       </section>
 
       {/* 7. Full-Width Deep Emerald CTA & Sambutan Pengasuh Band (Thursina .cta-box style) */}
-      <section className="relative bg-[#0B4F3C] text-white overflow-hidden py-2xl sm:py-3xl">
+      <section className="relative bg-primary text-white overflow-hidden py-2xl sm:py-3xl">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_85%_20%,rgba(197,160,71,0.35),transparent_55%)]"
@@ -1196,7 +1189,7 @@ export default function Home() {
                 <div className="flex flex-wrap items-center gap-md pt-lg">
                   <Link
                     to={ctaUrl.startsWith('http') ? '/kontak' : ctaUrl}
-                    className="btn-thursina btn-thursina-emerald group/btn inline-flex items-center gap-2 rounded-xl bg-champagne-gold text-[#073A2C] px-7 py-3.5 font-display text-[14px] sm:text-[15px] font-bold"
+                    className="btn-thursina btn-thursina-emerald group/btn inline-flex items-center gap-2 rounded-xl bg-champagne-gold text-primary-deep px-7 py-3.5 font-display text-[14px] sm:text-[15px] font-bold"
                   >
                     <span>{ctaLabel}</span>
                     <ArrowRight
@@ -1217,7 +1210,7 @@ export default function Home() {
 
             <div className="lg:col-span-5">
               <CurtainReveal delay={60}>
-                <div className="rounded-[28px] overflow-hidden border border-white/15 bg-[#073A2C] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)] aspect-[4/3] lg:aspect-[5/4]">
+                <div className="rounded-[28px] overflow-hidden border border-white/15 bg-primary-deep shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)] aspect-[4/3] lg:aspect-[5/4]">
                   <ParallaxFrame speed={0.08} scaleRange={0.03} className="w-full h-full">
                     <img
                       src={activeLeader?.photo ? getImageUrl(activeLeader.photo) : '/hero-panyeppen.jpg'}
@@ -1252,7 +1245,7 @@ export default function Home() {
               <div className="flex overflow-x-auto md:grid md:grid-cols-3 gap-lg pb-sm md:pb-0 -mx-md px-md md:mx-0 md:px-0 snap-x snap-mandatory scrollbar-hide">
                 {testimonials.slice(0, 3).map((item, idx) => (
                   <BentoReveal key={item.id} delay={idx * 70} className="min-w-[84%] md:min-w-0 snap-center">
-                    <BentoSpotlightCard className="h-full rounded-[22px] bg-surface border border-[#0B4F3C]/12 p-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] flex flex-col justify-between gap-lg">
+                    <BentoSpotlightCard className="h-full rounded-[22px] bg-surface border border-primary/12 p-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] flex flex-col justify-between gap-lg">
                       <div className="flex flex-col gap-md">
                         <div className="flex items-center gap-1 text-champagne-gold" aria-label="Rating 5 bintang">
                           {Array.from({ length: 5 }).map((_, starIdx) => (
@@ -1264,7 +1257,7 @@ export default function Home() {
                         </p>
                       </div>
 
-                      <div className="pt-md border-t border-[#0B4F3C]/12 flex items-center gap-sm">
+                      <div className="pt-md border-t border-primary/12 flex items-center gap-sm">
                         <div className="w-11 h-11 rounded-full bg-surface-subtle border border-outline-subtle overflow-hidden shrink-0 flex items-center justify-center text-on-surface-muted">
                           {item.avatar ? (
                             <img src={getImageUrl(item.avatar)} alt={item.name} className="w-full h-full object-cover" />
@@ -1302,7 +1295,7 @@ export default function Home() {
               </BentoReveal>
 
               <BentoReveal delay={80}>
-                <article className="rounded-[22px] bg-surface border border-[#0B4F3C]/12 p-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] flex flex-col gap-md">
+                <article className="rounded-[22px] bg-surface border border-primary/12 p-lg shadow-[0_12px_32px_-16px_rgba(11,79,60,0.08)] flex flex-col gap-md">
                   <div
                     data-cursor={videoUrl ? 'play' : undefined}
                     onClick={() => {
@@ -1338,7 +1331,7 @@ export default function Home() {
                           setActiveVideoUrl(videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1` : videoUrl)
                         }
                         aria-label={`Putar video ${video?.title || 'Sinema Pesantren'}`}
-                        className="absolute inset-0 m-auto w-14 h-14 rounded-full bg-champagne-gold text-[#073A2C] flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition-transform duration-150"
+                        className="absolute inset-0 m-auto w-14 h-14 rounded-full bg-champagne-gold text-primary-deep flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition-transform duration-150"
                       >
                         <Play className="w-5 h-5 ml-0.5 fill-current" strokeWidth={1.5} aria-hidden="true" />
                       </button>
@@ -1369,6 +1362,9 @@ export default function Home() {
                         Buka YouTube &rarr;
                       </a>
                     )}
+                    <Link to="/video" className="font-display text-[12px] font-bold text-primary hover:underline">
+                      Semua Video &rarr;
+                    </Link>
                   </div>
                 </article>
               </BentoReveal>
@@ -1411,7 +1407,7 @@ export default function Home() {
                       <Link
                         to="/galeri"
                         data-cursor="view"
-                        className="image-shine group block rounded-[20px] overflow-hidden border border-[#0B4F3C]/12 bg-surface-subtle h-56 sm:h-[290px]"
+                        className="image-shine group block rounded-[20px] overflow-hidden border border-primary/12 bg-surface-subtle h-56 sm:h-[290px]"
                       >
                         <img
                           src={imgUrl}
@@ -1441,7 +1437,7 @@ export default function Home() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-stretch">
             {/* Left Info & Map Card (#0B4F3C) */}
             <BentoReveal className="lg:col-span-5">
-              <div className="h-full rounded-[28px] bg-[#0B4F3C] text-white overflow-hidden shadow-[0_24px_60px_-20px_rgba(11,79,60,0.38)] flex flex-col justify-between">
+              <div className="h-full rounded-[28px] bg-primary text-white overflow-hidden shadow-[0_24px_60px_-20px_rgba(11,79,60,0.38)] flex flex-col justify-between">
                 <div className="p-lg sm:p-xl space-y-lg">
                   <div>
                     <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-champagne-gold">
@@ -1488,7 +1484,7 @@ export default function Home() {
                 </div>
 
                 {/* Embedded Map / Preview Strip */}
-                <div className="relative h-52 sm:h-60 border-t border-white/15 bg-[#073A2C]">
+                <div className="relative h-52 sm:h-60 border-t border-white/15 bg-primary-deep">
                   {settings?.site_google_maps ? (
                     <div
                       className="w-full h-full [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:border-0"
@@ -1508,7 +1504,7 @@ export default function Home() {
                     )}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-xl bg-champagne-gold text-[#073A2C] px-3.5 py-2 font-display text-[12px] font-bold shadow-lg hover:brightness-105 transition"
+                    className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-xl bg-champagne-gold text-primary-deep px-3.5 py-2 font-display text-[12px] font-bold shadow-lg hover:brightness-105 transition"
                   >
                     <ExternalLink className="w-3.5 h-3.5" strokeWidth={2} />
                     <span>Buka di Maps</span>
@@ -1519,7 +1515,7 @@ export default function Home() {
 
             {/* Right Minimal Underline Contact Form Card (#FFFFFF) */}
             <BentoReveal delay={90} className="lg:col-span-7">
-              <div className="h-full rounded-[28px] bg-surface border border-[#0B4F3C]/12 p-lg sm:p-2xl shadow-[0_16px_44px_-18px_rgba(11,79,60,0.1)] flex flex-col justify-center">
+              <div className="h-full rounded-[28px] bg-surface border border-primary/12 p-lg sm:p-2xl shadow-[0_16px_44px_-18px_rgba(11,79,60,0.1)] flex flex-col justify-center">
                 <span className="font-label text-[12px] font-bold tracking-[0.14em] uppercase text-on-surface/80">
                   Hubungi Kami
                 </span>
@@ -1589,7 +1585,7 @@ export default function Home() {
                     <button
                       type="submit"
                       disabled={isSendingContact}
-                      className="btn-thursina group/btn inline-flex items-center gap-2 rounded-xl bg-champagne-gold text-[#073A2C] px-8 py-3.5 font-display text-[14px] sm:text-[15px] font-bold disabled:opacity-60"
+                      className="btn-thursina group/btn inline-flex items-center gap-2 rounded-xl bg-champagne-gold text-primary-deep px-8 py-3.5 font-display text-[14px] sm:text-[15px] font-bold disabled:opacity-60"
                     >
                       {isSendingContact ? (
                         <>

@@ -42,7 +42,7 @@ export default function BeritaDetail() {
   if (isError) {
     return (
       <div className="bg-surface min-h-screen pb-section">
-        <div className="h-24 bg-[#0B4F3C] w-full" aria-hidden="true" />
+        <div className="h-24 bg-primary w-full" aria-hidden="true" />
         <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-md py-3xl">
           <h1 className="font-display text-[28px] font-bold text-primary mb-xs">Gagal Menghubungkan</h1>
           <p className="font-body text-[15px] text-on-surface-muted max-w-md mb-lg">
@@ -72,7 +72,7 @@ export default function BeritaDetail() {
     return (
       <div className="bg-surface min-h-screen pb-section">
         <div className="px-3 sm:px-6 pt-3 sm:pt-5">
-          <div className="rounded-[24px] sm:rounded-[34px] h-64 bg-[#0B4F3C] animate-pulse" />
+          <div className="rounded-[24px] sm:rounded-[34px] h-64 bg-primary animate-pulse" />
         </div>
         <div className="max-w-[1260px] mx-auto px-md sm:px-xl py-2xl grid grid-cols-1 lg:grid-cols-12 gap-xl">
           <div className="lg:col-span-8 flex flex-col gap-lg">
@@ -91,7 +91,7 @@ export default function BeritaDetail() {
   if (!post) {
     return (
       <div className="bg-surface min-h-screen pb-section">
-        <div className="h-24 bg-[#0B4F3C] w-full" aria-hidden="true" />
+        <div className="h-24 bg-primary w-full" aria-hidden="true" />
         <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-md py-3xl">
           <h1 className="font-display text-[28px] font-bold text-primary mb-xs">Berita Tidak Ditemukan</h1>
           <p className="font-body text-[15px] text-on-surface-muted mb-lg">
@@ -200,7 +200,7 @@ export default function BeritaDetail() {
           {/* Left Column (8 cols) */}
           <article className="lg:col-span-8 flex flex-col gap-xl">
             <BentoReveal>
-              <div className="rounded-[24px] sm:rounded-[28px] overflow-hidden border border-[#0B4F3C]/12 bg-surface-subtle">
+              <div className="rounded-[24px] sm:rounded-[28px] overflow-hidden border border-primary/12 bg-surface-subtle">
                 <img
                   src={finalCoverImage || '/hero-panyeppen.jpg'}
                   alt={post.title}
@@ -238,7 +238,7 @@ export default function BeritaDetail() {
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="btn-thursina inline-flex items-center justify-center gap-2 rounded-xl bg-champagne-gold text-[#073A2C] px-6 py-2.5 font-display text-[13px] font-bold shrink-0"
+                className="btn-thursina inline-flex items-center justify-center gap-2 rounded-xl bg-champagne-gold text-primary-deep px-6 py-2.5 font-display text-[13px] font-bold shrink-0"
               >
                 {copied && <Check className="w-4 h-4" strokeWidth={2} />}
                 <span>{copied ? 'Tautan Disalin' : 'Salin Tautan'}</span>

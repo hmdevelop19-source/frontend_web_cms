@@ -28,7 +28,7 @@ export default function EditorialPageHeader({
 
   return (
     <div className="px-3 sm:px-6 pt-3 sm:pt-5 bg-surface">
-      <section className="relative rounded-[24px] sm:rounded-[34px] bg-[#0B4F3C] text-white overflow-hidden pt-24 sm:pt-28 pb-12 sm:pb-16 shadow-[0_24px_60px_-24px_rgba(11,79,60,0.35)]">
+      <section className="relative rounded-[24px] sm:rounded-[34px] bg-primary text-white overflow-hidden pt-24 sm:pt-28 pb-12 sm:pb-16 shadow-[0_24px_60px_-24px_rgba(11,79,60,0.35)]">
         <img
           src="/hero-panyeppen.jpg"
           alt=""
@@ -37,7 +37,7 @@ export default function EditorialPageHeader({
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#062C21]/75 via-[#0B4F3C]/85 to-[#062C21]/95"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#062C21]/75 via-primary/85 to-[#062C21]/95"
         />
 
         <div className="relative z-10 max-w-[1200px] mx-auto px-md sm:px-xl">

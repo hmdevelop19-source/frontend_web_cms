@@ -254,6 +254,7 @@ export default function Dashboard() {
 
         {/* Quick Actions & Status */}
         <div className="lg:col-span-4 space-y-6">
+          {canPosts && (
           <div className="bg-primary rounded-2xl p-6 text-white shadow-[0_14px_36px_-12px_rgba(11,79,60,0.35)] relative overflow-hidden">
             <div className="relative z-10">
               <h2 className="font-title text-lg font-semibold mb-1">Draf Kilat</h2>
@@ -292,6 +293,7 @@ export default function Dashboard() {
               </form>
             </div>
           </div>
+          )}
 
           <div className="bg-surface rounded-2xl p-5 border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)]">
             <div className="flex items-center gap-3.5">
@@ -308,6 +310,7 @@ export default function Dashboard() {
 
         {/* Recent Activity Section */}
         <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+          {canPosts && (
           <div className="bg-surface rounded-2xl border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)] overflow-hidden">
             <div className="px-6 py-4 border-b border-outline-subtle flex justify-between items-center bg-surface-subtle/40">
               <h3 className="font-semibold text-on-surface text-sm">Warta Terbaru</h3>
@@ -350,7 +353,9 @@ export default function Dashboard() {
               )}
             </div>
           </div>
+          )}
 
+          {canMessages && (
           <div className="bg-surface rounded-2xl border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)] overflow-hidden">
             <div className="px-6 py-4 border-b border-outline-subtle flex justify-between items-center bg-surface-subtle/40">
               <h3 className="font-semibold text-on-surface text-sm">Pesan Masuk Terkini</h3>
@@ -393,6 +398,7 @@ export default function Dashboard() {
               )}
             </div>
           </div>
+          )}
         </div>
       </div>
     </div>

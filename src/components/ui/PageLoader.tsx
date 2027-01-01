@@ -44,7 +44,7 @@ export default function PageLoader({
       role="status"
       aria-live="polite"
       aria-label="Memuat portal pesantren"
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#073A2C] text-white transition-all duration-300 ease-out ${
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-primary-deep text-white transition-all duration-300 ease-out ${
         fadingOut ? 'opacity-0 scale-[1.02] pointer-events-none' : 'opacity-100 scale-100'
       }`}
       style={{

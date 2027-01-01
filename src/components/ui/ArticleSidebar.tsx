@@ -3,7 +3,7 @@ import { ArrowRight, Building2, Calendar, Globe, GraduationCap, Play, Users } fr
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/api';
-import { getImageUrl } from '../../lib/utils';
+import { getImageUrl, getYouTubeID } from '../../lib/utils';
 import { useSettingsStore } from '../../store/settingsStore';
 import { formatHijriArabic, gregorianToHijri, type HijriCalendarApiResponse } from '../../lib/hijriCalendar';
 import EditorialCover from './EditorialCover';
@@ -20,13 +20,6 @@ interface ArticleSidebarProps {
   currentPostId?: number;
   onPlayVideo?: (embedUrl: string) => void;
 }
-
-const getYouTubeID = (url: string): string | null => {
-  if (!url) return null;
-  const regExp = /^.*(?:youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-  const match = url.match(regExp);
-  return match && match[1].length === 11 ? match[1] : null;
-};
 
 /**
  * 4-card editorial article sidebar inspired by Thursina IIBS:
@@ -116,18 +109,18 @@ export default function ArticleSidebar({ currentPostId, onPlayVideo }: ArticleSi
     <aside className="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-lg">
       {/* 1. Categories Card */}
       <BentoReveal delay={40}>
-        <section className="rounded-[24px] bg-surface border border-[#0B4F3C]/14 p-6 shadow-[0_10px_30px_-16px_rgba(11,79,60,0.08)]">
+        <section className="rounded-[24px] bg-surface border border-primary/14 p-6 shadow-[0_10px_30px_-16px_rgba(11,79,60,0.08)]">
           <h2 className="font-display text-[20px] font-extrabold text-primary mb-4">Kategori</h2>
 
           {categories.length > 0 ? (
-            <div className="divide-y divide-[#0B4F3C]/10">
+            <div className="divide-y divide-primary/10">
               {categories.map((cat) => (
                 <Link
                   key={cat.id}
                   to={`/publikasi?category=${cat.slug}`}
                   className="group flex items-center gap-3 py-3 text-[14px] font-medium text-primary hover:text-primary-hover transition-colors"
                 >
-                  <span className="w-6 h-6 rounded-full border border-champagne-gold/70 bg-champagne-gold/10 text-champagne-gold flex items-center justify-center shrink-0 group-hover:bg-champagne-gold group-hover:text-[#073A2C] transition-colors">
+                  <span className="w-6 h-6 rounded-full border border-champagne-gold/70 bg-champagne-gold/10 text-champagne-gold flex items-center justify-center shrink-0 group-hover:bg-champagne-gold group-hover:text-primary-deep transition-colors">
                     <ArrowRight className="w-3 h-3" strokeWidth={2.2} aria-hidden="true" />
                   </span>
                   <span className="truncate">{cat.name}</span>
@@ -142,14 +135,14 @@ export default function ArticleSidebar({ currentPostId, onPlayVideo }: ArticleSi
 
       {/* 2. Popular Post / Recent Post Tabbed Card */}
       <BentoReveal delay={80}>
-        <section className="rounded-[24px] bg-surface border border-[#0B4F3C]/14 p-6 shadow-[0_10px_30px_-16px_rgba(11,79,60,0.08)] flex flex-col gap-5">
-          <div className="flex items-center gap-2 border-b border-[#0B4F3C]/10 pb-3">
+        <section className="rounded-[24px] bg-surface border border-primary/14 p-6 shadow-[0_10px_30px_-16px_rgba(11,79,60,0.08)] flex flex-col gap-5">
+          <div className="flex items-center gap-2 border-b border-primary/10 pb-3">
             <button
               type="button"
               onClick={() => setActiveTab('popular')}
               className={`px-4 py-2 rounded-xl font-display text-[13px] font-bold transition-colors ${
                 activeTab === 'popular'
-                  ? 'bg-champagne-gold text-[#073A2C] shadow-xs'
+                  ? 'bg-champagne-gold text-primary-deep shadow-xs'
                   : 'text-on-surface-muted hover:text-primary'
               }`}
             >
@@ -160,7 +153,7 @@ export default function ArticleSidebar({ currentPostId, onPlayVideo }: ArticleSi
               onClick={() => setActiveTab('recent')}
               className={`px-4 py-2 rounded-xl font-display text-[13px] font-bold transition-colors ${
                 activeTab === 'recent'
-                  ? 'bg-champagne-gold text-[#073A2C] shadow-xs'
+                  ? 'bg-champagne-gold text-primary-deep shadow-xs'
                   : 'text-on-surface-muted hover:text-primary'
               }`}
             >
@@ -213,13 +206,13 @@ export default function ArticleSidebar({ currentPostId, onPlayVideo }: ArticleSi
 
       {/* 3. Upcoming Events (Agenda Mendatang) Card */}
       <BentoReveal delay={120}>
-        <section className="rounded-[24px] bg-surface border border-[#0B4F3C]/14 p-5 shadow-[0_10px_30px_-16px_rgba(11,79,60,0.08)] flex flex-col gap-4">
-          <div className="w-full rounded-full bg-champagne-gold text-[#073A2C] py-2.5 px-4 text-center font-display text-[14px] font-extrabold tracking-tight">
+        <section className="rounded-[24px] bg-surface border border-primary/14 p-5 shadow-[0_10px_30px_-16px_rgba(11,79,60,0.08)] flex flex-col gap-4">
+          <div className="w-full rounded-full bg-champagne-gold text-primary-deep py-2.5 px-4 text-center font-display text-[14px] font-extrabold tracking-tight">
             Agenda Mendatang
           </div>
 
           {agendas.length > 0 ? (
-            <div className="divide-y divide-[#0B4F3C]/10 px-1">
+            <div className="divide-y divide-primary/10 px-1">
               {agendas.slice(0, 3).map((item) => {
                 const iso = item.event_date ? item.event_date.slice(0, 10) : '';
                 const hijri = iso ? gregorianToHijri(iso, hijriCalendarData?.taqwim) : null;
@@ -270,8 +263,8 @@ export default function ArticleSidebar({ currentPostId, onPlayVideo }: ArticleSi
 
       {/* 4. Panyeppen Fact (Thursina Fact style) + Optional Sinema Video Card */}
       <BentoReveal delay={160}>
-        <section className="rounded-[24px] bg-surface border border-[#0B4F3C]/14 p-5 shadow-[0_10px_30px_-16px_rgba(11,79,60,0.08)] flex flex-col gap-4">
-          <div className="w-full rounded-full bg-champagne-gold text-[#073A2C] py-2.5 px-4 text-center font-display text-[14px] font-extrabold tracking-tight">
+        <section className="rounded-[24px] bg-surface border border-primary/14 p-5 shadow-[0_10px_30px_-16px_rgba(11,79,60,0.08)] flex flex-col gap-4">
+          <div className="w-full rounded-full bg-champagne-gold text-primary-deep py-2.5 px-4 text-center font-display text-[14px] font-extrabold tracking-tight">
             Fakta Panyeppen
           </div>
 
@@ -281,7 +274,7 @@ export default function ArticleSidebar({ currentPostId, onPlayVideo }: ArticleSi
               return (
                 <div
                   key={st.label}
-                  className="rounded-2xl bg-surface-tinted/70 border border-[#0B4F3C]/10 p-3 flex flex-col gap-1"
+                  className="rounded-2xl bg-surface-tinted/70 border border-primary/10 p-3 flex flex-col gap-1"
                 >
                   <div className="flex items-center gap-1.5 text-champagne-gold">
                     <Icon className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
@@ -305,6 +298,36 @@ export default function ArticleSidebar({ currentPostId, onPlayVideo }: ArticleSi
           )}
         </section>
       </BentoReveal>
+
+      {/* 5. Banner promosi dari Pengaturan > Banner Sidebar */}
+      {(settings?.sidebar_banner_image || settings?.sidebar_banner_title) && (
+        <BentoReveal delay={200}>
+          <a
+            href={settings.header_button_url || '/kontak'}
+            className="relative block min-h-[320px] rounded-[24px] overflow-hidden bg-primary-deep group"
+          >
+            {settings.sidebar_banner_image && (
+              <img
+                src={getImageUrl(settings.sidebar_banner_image)}
+                alt=""
+                loading="lazy"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            )}
+            <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
+            <span className="absolute inset-x-0 bottom-0 p-6 flex flex-col gap-2">
+              {settings.sidebar_banner_label && (
+                <span className="font-label text-[12px] font-semibold text-champagne-gold">
+                  {settings.sidebar_banner_label}
+                </span>
+              )}
+              <span className="font-display text-[20px] leading-[26px] font-extrabold text-white">
+                {settings.sidebar_banner_title}
+              </span>
+            </span>
+          </a>
+        </BentoReveal>
+      )}
     </aside>
   );
 }
