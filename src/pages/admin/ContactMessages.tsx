@@ -162,7 +162,7 @@ export default function ContactMessages() {
                       : 'bg-surface-subtle/50 text-on-surface-muted border-outline-subtle hover:text-on-surface'
                   }`}
                 >
-                  {s === 'all' ? 'Semua' : statusConfig[s]?.label.split(' ')[1]}
+                  {s === 'all' ? 'Semua' : statusConfig[s]?.label}
                 </button>
               ))}
             </div>
