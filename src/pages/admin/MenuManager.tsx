@@ -406,7 +406,7 @@ interface MenuPayload {
                       ) : (
                         <div className="flex items-center gap-1.5">
                            <div className="w-1.5 h-1.5 rounded-full bg-slate-300"></div>
-                           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Draft</span>
+                           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Nonaktif</span>
                         </div>
                       )}
                     </div>
@@ -437,9 +437,6 @@ interface MenuPayload {
                               <div>
                                 <span className="font-semibold text-slate-600 text-xs">{child.label}</span>{' '}
                                 <span className="text-[10px] text-slate-400 font-mono">({child.url})</span>
-                                {!child.is_active && (
-                                  <span className="ml-2 text-[10px] font-bold text-slate-400 uppercase">Nonaktif</span>
-                                )}
                                 <MenuPageLink menu={child} canPages={canPages} />
                               </div>
                            </div>
@@ -459,6 +456,10 @@ interface MenuPayload {
                               >
                                 <ChevronDown className="w-3 h-3" />
                               </button>
+                           </div>
+
+                           <div className={`w-32 text-[11px] font-bold uppercase tracking-wider ${child.is_active ? 'text-green-600' : 'text-slate-400'}`}>
+                              {child.is_active ? 'Aktif' : 'Nonaktif'}
                            </div>
 
                            <div className="w-28 flex justify-end gap-1">

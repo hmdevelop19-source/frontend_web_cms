@@ -168,11 +168,11 @@ export default function PageDetail() {
 
             <div className="mt-2xl pt-lg border-t border-outline-subtle flex flex-col sm:flex-row items-start sm:items-center justify-between gap-md">
               <Link
-                to="/profil"
+                to={parent?.url ?? '/profil'}
                 className="inline-flex items-center gap-xs font-label text-[14px] font-medium text-primary hover:text-primary-hover"
               >
                 <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-                <span>Kembali ke Profil</span>
+                <span>Kembali ke {parent?.label ?? 'Profil'}</span>
               </Link>
 
               <div className="inline-flex items-center gap-xs font-label text-[12px] text-on-surface-muted tabular-nums">
