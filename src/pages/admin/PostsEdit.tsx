@@ -131,7 +131,7 @@ export default function PostsEdit() {
           meta_title: metaTitle,
           meta_description: metaDescription,
           category_id: categoryId || null,
-          status: 'draft',
+          status, // jangan turunkan pos 'pending' menjadi draf saat ditinjau
           cover_image_id: coverImageId,
         });
         setLastSaved(new Date());

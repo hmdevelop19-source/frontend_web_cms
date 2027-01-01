@@ -45,7 +45,7 @@ export default function Users() {
 
   useEffect(() => {
     if (!isSuperAdmin) {
-      navigate('/admin/dashboard');
+      navigate('/admin');
     }
   }, [isSuperAdmin, navigate]);
 

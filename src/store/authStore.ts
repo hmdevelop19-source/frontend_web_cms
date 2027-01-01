@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { User } from '../types';
+import { isAdminOnlyModule } from '../lib/modules';
 
 interface AuthState {
   user: User | null;
@@ -38,20 +39,12 @@ export const useAuthStore = create<AuthState>()(
         const { user, permissions } = get();
         if (!user) return false;
         if (user.role === 'admin') return true;
+        if (isAdminOnlyModule(menu)) return false;
         return !!(permissions[menu] && permissions[menu][user.role]);
       },
 
-      canWrite: (menu) => {
-        const { user, canAccess } = get();
-        if (!user) return false;
-        if (user.role === 'admin') return true;
-        if (!canAccess(menu)) return false;
-        if (user.role === 'editor') return true;
-        if (user.role === 'author') {
-          return ['posts', 'pengumumans', 'agendas', 'videos', 'media'].includes(menu);
-        }
-        return false;
-      },
+      // Sama dengan backend: izin modul mencakup baca dan tulis
+      canWrite: (menu) => get().canAccess(menu),
 
       isAdmin: () => get().user?.role === 'admin',
       isEditor: () => get().user?.role === 'editor',

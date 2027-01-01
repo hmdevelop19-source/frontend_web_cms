@@ -24,7 +24,7 @@ export default function Facilities() {
   const [perPage, setPerPage] = useState(10);
   const queryClient = useQueryClient();
   const { canWrite } = useAuthStore();
-  const hasWriteAccess = canWrite('settings');
+  const hasWriteAccess = canWrite('facilities');
 
   const { data: facilities = [], isLoading } = useQuery<FacilityItem[]>({
     queryKey: ['admin-facilities'],

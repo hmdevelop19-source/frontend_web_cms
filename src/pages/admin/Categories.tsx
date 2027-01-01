@@ -20,7 +20,7 @@ export default function Categories() {
   const [editCatName, setEditCatName] = useState('');
 
   const { canWrite } = useAuthStore();
-  const hasWriteAccess = canWrite('posts');
+  const hasWriteAccess = canWrite('categories');
 
   const { data: categories = [], isLoading } = useQuery<Category[]>({
     queryKey: ['admin-categories'],

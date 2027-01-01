@@ -14,7 +14,7 @@ export default function HeroSettings() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [isMediaSelectorOpen, setIsMediaSelectorOpen] = useState(false);
   const navigate = useNavigate();
-  const { isAdmin } = useAuthStore();
+  const canManageHero = useAuthStore((state) => state.canAccess('hero'));
 
   // Form State
   const [formData, setFormData] = useState({
@@ -32,14 +32,14 @@ export default function HeroSettings() {
       const response = await api.get('/banners');
       return response.data;
     },
-    enabled: isAdmin()
+    enabled: canManageHero
   });
 
   useEffect(() => {
-    if (!isAdmin()) {
-      navigate('/admin/dashboard');
+    if (!canManageHero) {
+      navigate('/admin');
     }
-  }, [isAdmin, navigate]);
+  }, [canManageHero, navigate]);
 
   const saveMutation = useMutation({
     mutationFn: (data: typeof formData) => {

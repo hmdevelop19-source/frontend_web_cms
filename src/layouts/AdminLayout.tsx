@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import api from '../lib/api';
-import type { Settings as SiteSettings } from '../types';
+import { useSettingsStore } from '../store/settingsStore';
 import { getImageUrl } from '../lib/utils';
 import ErrorBoundary from '../components/ErrorBoundary';
 
@@ -48,22 +48,16 @@ export default function AdminLayout() {
   const { user, logout, canAccess } = useAuthStore();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
-  const [settings, setSettings] = useState<Partial<SiteSettings> | null>(null);
+  const { settings, fetchSettings } = useSettingsStore();
+  const canReadMessages = canAccess('contact-messages');
   const [unreadMsgCount, setUnreadMsgCount] = useState(0);
 
   useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const response = await api.get('/public/settings');
-        setSettings(response.data);
-      } catch (error) {
-        console.error('Error fetching admin settings:', error);
-      }
-    };
     fetchSettings();
-  }, []);
+  }, [fetchSettings]);
 
   useEffect(() => {
+    if (!canReadMessages) return;
     const fetchUnread = async () => {
       try {
         const res = await api.get('/contact-messages/unread-count');
@@ -75,7 +69,7 @@ export default function AdminLayout() {
     fetchUnread();
     const interval = setInterval(fetchUnread, 60000);
     return () => clearInterval(interval);
-  }, []);
+  }, [canReadMessages]);
 
   useEffect(() => {
     const INACTIVITY_LIMIT = 30 * 60 * 1000;
@@ -132,7 +126,9 @@ export default function AdminLayout() {
     }
   }, [settings]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    // Cabut token di server; sesi lokal tetap ditutup walau server tidak terjangkau
+    await api.post('/logout').catch(() => undefined);
     logout();
     navigate('/login');
   };
@@ -194,7 +190,6 @@ export default function AdminLayout() {
             </div>
 
             {canAccess('posts') && (
-              <>
                 <Link
                   to="/admin/posts"
                   onClick={closeMobileMenu}
@@ -207,6 +202,9 @@ export default function AdminLayout() {
                   />
                   Berita &amp; Artikel
                 </Link>
+            )}
+
+            {canAccess('categories') && (
                 <Link
                   to="/admin/categories"
                   onClick={closeMobileMenu}
@@ -217,7 +215,6 @@ export default function AdminLayout() {
                   <Tag className="w-3.5 h-3.5" />
                   Kategori Berita
                 </Link>
-              </>
             )}
 
             {canAccess('pengumumans') && (
@@ -269,57 +266,65 @@ export default function AdminLayout() {
               </Link>
             )}
 
-            <Link
-              to="/admin/leaders"
-              onClick={closeMobileMenu}
-              className={`${navItemClass} ${isActive('/admin/leaders')}`}
-            >
-              <History
-                className={`w-[17px] h-[17px] ${
-                  location.pathname.startsWith('/admin/leaders') ? 'text-champagne-gold' : ''
-                }`}
-              />
-              Silsilah Pengasuh
-            </Link>
+            {canAccess('leaders') && (
+              <Link
+                to="/admin/leaders"
+                onClick={closeMobileMenu}
+                className={`${navItemClass} ${isActive('/admin/leaders')}`}
+              >
+                <History
+                  className={`w-[17px] h-[17px] ${
+                    location.pathname.startsWith('/admin/leaders') ? 'text-champagne-gold' : ''
+                  }`}
+                />
+                Silsilah Pengasuh
+              </Link>
+            )}
 
-            <Link
-              to="/admin/testimonials"
-              onClick={closeMobileMenu}
-              className={`${navItemClass} ${isActive('/admin/testimonials')}`}
-            >
-              <Quote
-                className={`w-[17px] h-[17px] ${
-                  location.pathname.startsWith('/admin/testimonials') ? 'text-champagne-gold' : ''
-                }`}
-              />
-              Testimoni Alumni
-            </Link>
+            {canAccess('testimonials') && (
+              <Link
+                to="/admin/testimonials"
+                onClick={closeMobileMenu}
+                className={`${navItemClass} ${isActive('/admin/testimonials')}`}
+              >
+                <Quote
+                  className={`w-[17px] h-[17px] ${
+                    location.pathname.startsWith('/admin/testimonials') ? 'text-champagne-gold' : ''
+                  }`}
+                />
+                Testimoni Alumni
+              </Link>
+            )}
 
-            <Link
-              to="/admin/facilities"
-              onClick={closeMobileMenu}
-              className={`${navItemClass} ${isActive('/admin/facilities')}`}
-            >
-              <Building2
-                className={`w-[17px] h-[17px] ${
-                  location.pathname.startsWith('/admin/facilities') ? 'text-champagne-gold' : ''
-                }`}
-              />
-              Fasilitas Pesantren
-            </Link>
+            {canAccess('facilities') && (
+              <Link
+                to="/admin/facilities"
+                onClick={closeMobileMenu}
+                className={`${navItemClass} ${isActive('/admin/facilities')}`}
+              >
+                <Building2
+                  className={`w-[17px] h-[17px] ${
+                    location.pathname.startsWith('/admin/facilities') ? 'text-champagne-gold' : ''
+                  }`}
+                />
+                Fasilitas Pesantren
+              </Link>
+            )}
 
-            <Link
-              to="/admin/recognitions"
-              onClick={closeMobileMenu}
-              className={`${navItemClass} ${isActive('/admin/recognitions')}`}
-            >
-              <Award
-                className={`w-[17px] h-[17px] ${
-                  location.pathname.startsWith('/admin/recognitions') ? 'text-champagne-gold' : ''
-                }`}
-              />
-              Recognition Pondok
-            </Link>
+            {canAccess('recognitions') && (
+              <Link
+                to="/admin/recognitions"
+                onClick={closeMobileMenu}
+                className={`${navItemClass} ${isActive('/admin/recognitions')}`}
+              >
+                <Award
+                  className={`w-[17px] h-[17px] ${
+                    location.pathname.startsWith('/admin/recognitions') ? 'text-champagne-gold' : ''
+                  }`}
+                />
+                Recognition Pondok
+              </Link>
+            )}
 
             <div className="pt-5 pb-1.5">
               <p className="px-6 text-[10px] font-semibold text-white/45 uppercase tracking-wider">Media &amp; Visual</p>
@@ -376,30 +381,32 @@ export default function AdminLayout() {
               </p>
             </div>
 
-            <Link
-              to="/admin/contact-messages"
-              onClick={closeMobileMenu}
-              className={`${navItemClass} ${isActive('/admin/contact-messages')}`}
-            >
-              <span className="relative">
-                <Mail
-                  className={`w-[17px] h-[17px] ${
-                    location.pathname.startsWith('/admin/contact-messages') ? 'text-champagne-gold' : ''
-                  }`}
-                />
+            {canAccess('contact-messages') && (
+              <Link
+                to="/admin/contact-messages"
+                onClick={closeMobileMenu}
+                className={`${navItemClass} ${isActive('/admin/contact-messages')}`}
+              >
+                <span className="relative">
+                  <Mail
+                    className={`w-[17px] h-[17px] ${
+                      location.pathname.startsWith('/admin/contact-messages') ? 'text-champagne-gold' : ''
+                    }`}
+                  />
+                  {unreadMsgCount > 0 && (
+                    <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-champagne-gold rounded-full text-[8px] text-on-surface font-semibold flex items-center justify-center">
+                      {unreadMsgCount > 9 ? '9+' : unreadMsgCount}
+                    </span>
+                  )}
+                </span>
+                <span>Pesan Masuk</span>
                 {unreadMsgCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-champagne-gold rounded-full text-[8px] text-on-surface font-semibold flex items-center justify-center">
-                    {unreadMsgCount > 9 ? '9+' : unreadMsgCount}
+                  <span className="ml-auto bg-champagne-gold/20 text-champagne-gold text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                    {unreadMsgCount}
                   </span>
                 )}
-              </span>
-              <span>Pesan Masuk</span>
-              {unreadMsgCount > 0 && (
-                <span className="ml-auto bg-champagne-gold/20 text-champagne-gold text-[10px] font-semibold px-2 py-0.5 rounded-full">
-                  {unreadMsgCount}
-                </span>
-              )}
-            </Link>
+              </Link>
+            )}
 
             <div className="pt-5 pb-1.5">
               <p className="px-6 text-[10px] font-semibold text-white/45 uppercase tracking-wider">
@@ -407,8 +414,7 @@ export default function AdminLayout() {
               </p>
             </div>
 
-            {canAccess('settings') && (
-              <>
+            {canAccess('menus') && (
                 <Link
                   to="/admin/menus"
                   onClick={closeMobileMenu}
@@ -421,6 +427,9 @@ export default function AdminLayout() {
                   />
                   Navigasi Utama
                 </Link>
+            )}
+
+            {canAccess('settings') && (
                 <Link
                   to="/admin/settings"
                   onClick={closeMobileMenu}
@@ -433,7 +442,6 @@ export default function AdminLayout() {
                   />
                   Pengaturan Umum
                 </Link>
-              </>
             )}
 
             {canAccess('users') && (
@@ -506,6 +514,7 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-4">
+            {canReadMessages && (
             <Link
               to="/admin/contact-messages"
               aria-label="Notifikasi pesan"
@@ -516,6 +525,7 @@ export default function AdminLayout() {
                 <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-champagne-gold rounded-full" />
               )}
             </Link>
+            )}
 
             <div className="w-px h-5 bg-outline-subtle" />
 

@@ -65,8 +65,8 @@ export default function Media() {
       queryClient.invalidateQueries({ queryKey: ['admin-media'] });
       setSelectedMedia(null);
     },
-    onError: () => {
-      alert('Gagal menghapus media.');
+    onError: (err: { response?: { data?: { message?: string } } }) => {
+      alert(err.response?.data?.message || 'Gagal menghapus media.');
     }
   });
 
@@ -91,8 +91,9 @@ export default function Media() {
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 2000);
     },
-    onError: () => {
-      alert('Tindakan massal gagal.');
+    onError: (err: { response?: { data?: { message?: string } } }) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-media'] });
+      alert(err.response?.data?.message || 'Tindakan massal gagal.');
     }
   });
 

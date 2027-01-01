@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { useAuthStore } from '../../store/authStore';
 import Skeleton from '../../components/ui/Skeleton';
 import type { Category, ContactMessage, Post } from '../../types';
 
@@ -23,11 +24,14 @@ interface DraftPayload {
   title: string;
   content: string;
   status: 'draft';
-  category_id: number;
+  category_id: number | null;
 }
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
+  const canAccess = useAuthStore((state) => state.canAccess);
+  const canPosts = canAccess('posts');
+  const canMessages = canAccess('contact-messages');
   const [draftTitle, setDraftTitle] = useState('');
   const [draftContent, setDraftContent] = useState('');
   const [draftNotice, setDraftNotice] = useState<string | null>(null);
@@ -38,10 +42,11 @@ export default function Dashboard() {
       const response = await api.get('/categories');
       return Array.isArray(response.data) ? response.data : response.data.data || [];
     },
+    enabled: canPosts,
   });
 
   const defaultCatId = useMemo(() => {
-    if (!categoriesData || categoriesData.length === 0) return 1;
+    if (!categoriesData || categoriesData.length === 0) return null;
     const uncategorized = categoriesData.find(
       (c) => c.name.toLowerCase().includes('uncategorized') || c.name.toLowerCase().includes('umum')
     );
@@ -89,6 +94,7 @@ export default function Dashboard() {
       const response = await api.get('/posts', { params: { per_page: 5 } });
       return response.data;
     },
+    enabled: canPosts,
   });
 
   const { data: recentMessagesData, isLoading: messagesLoading } = useQuery({
@@ -97,6 +103,7 @@ export default function Dashboard() {
       const response = await api.get('/contact-messages', { params: { per_page: 5 } });
       return response.data;
     },
+    enabled: canMessages,
   });
 
   const isLoading = statsLoading || postsLoading || messagesLoading;
@@ -196,7 +203,7 @@ export default function Dashboard() {
 
           <div className="sm:col-span-3 bg-surface rounded-2xl p-6 border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)]">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="font-title text-base font-semibold text-on-surface">Analisis Kunjungan</h2>
+              <h2 className="font-title text-base font-semibold text-on-surface">Publikasi Warta per Bulan</h2>
               <span className="text-xs font-medium text-on-surface-muted bg-surface-subtle border border-outline-subtle rounded-full px-3 py-1">
                 6 Bulan Terakhir
               </span>

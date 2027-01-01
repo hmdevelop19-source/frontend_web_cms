@@ -20,7 +20,7 @@ export default function MenuManager() {
   const [isActive, setIsActive] = useState(true);
 
   const { canWrite } = useAuthStore();
-  const hasWriteAccess = canWrite('settings'); // Settings permission for menus
+  const hasWriteAccess = canWrite('menus');
 
   const { data: menus = [], isLoading } = useQuery<Menu[]>({
     queryKey: ['admin-menus'],
@@ -33,7 +33,7 @@ export default function MenuManager() {
 interface MenuPayload {
   label: string;
   url: string;
-  parent_id?: number;
+  parent_id: number | null;
   is_active: boolean;
 }
 
@@ -115,7 +115,7 @@ interface MenuPayload {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const data = { label, url, parent_id: parentId, is_active: isActive };
+    const data = { label, url, parent_id: parentId ?? null, is_active: isActive };
     
     if (editingMenu) {
       updateMutation.mutate({ id: editingMenu.id, data });
@@ -230,7 +230,14 @@ interface MenuPayload {
                     { label: 'Berita', url: '/berita' },
                     { label: 'Artikel', url: '/artikel' },
                     { label: 'Kajian', url: '/kajian' },
+                    { label: 'Publikasi', url: '/publikasi' },
+                    { label: 'Pengumuman', url: '/pengumuman' },
+                    { label: 'Agenda', url: '/agenda' },
+                    { label: 'Profil', url: '/profil' },
+                    { label: 'Silsilah Pengasuh', url: '/silsilah-pengasuh' },
+                    { label: 'Fasilitas', url: '/fasilitas' },
                     { label: 'Galeri', url: '/galeri' },
+                    { label: 'Video', url: '/video' },
                     { label: 'Kontak', url: '/kontak' },
                   ].map(link => (
                     <button

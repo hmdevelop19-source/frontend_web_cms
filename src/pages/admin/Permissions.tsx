@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { useAuthStore } from '../../store/authStore';
+import { ADMIN_MODULES } from '../../lib/modules';
 
 export default function Permissions() {
   const queryClient = useQueryClient();
@@ -21,7 +22,7 @@ export default function Permissions() {
 
   useEffect(() => {
     if (!isAdmin()) {
-      navigate('/admin/dashboard');
+      navigate('/admin');
     }
   }, [isAdmin, navigate]);
 
@@ -31,34 +32,10 @@ export default function Permissions() {
     { id: 'author', name: 'Penulis', desc: 'Menulis dan mengelola pos sendiri.', accent: 'bg-on-surface-muted' },
   ];
 
-  const menuGroups = [
-    {
-      group: 'KONTEN',
-      items: [
-        { id: 'posts', label: 'Berita / Pos' },
-        { id: 'pengumumans', label: 'Pengumuman' },
-        { id: 'agendas', label: 'Agenda' },
-        { id: 'videos', label: 'Video Kegiatan' },
-        { id: 'media', label: 'Media Lab' },
-        { id: 'pages', label: 'Laman Statis' },
-      ],
-    },
-    {
-      group: 'TAMPILAN',
-      items: [
-        { id: 'header', label: 'Header & Logo' },
-        { id: 'hero', label: 'Spanduk Utama' },
-      ],
-    },
-    {
-      group: 'SISTEM',
-      items: [
-        { id: 'users', label: 'Manajemen Pengguna' },
-        { id: 'permissions', label: 'Izin & Peran' },
-        { id: 'settings', label: 'Pengaturan Global' },
-      ],
-    },
-  ];
+  const menuGroups = [...new Set(ADMIN_MODULES.map((m) => m.group))].map((group) => ({
+    group,
+    items: ADMIN_MODULES.filter((m) => m.group === group),
+  }));
 
   const toggleMutation = useMutation({
     mutationFn: ({ role, menu, can_access }: { role: string; menu: string; can_access: boolean }) =>
@@ -136,8 +113,9 @@ export default function Permissions() {
                           <span className="text-sm font-medium text-on-surface">{item.label}</span>
                         </td>
                         {roles.map((role) => {
+                          const isLocked = role.id === 'admin' || Boolean(item.adminOnly);
                           const hasPerm =
-                            role.id === 'admin' ? true : matrix[item.id] ? matrix[item.id][role.id] : false;
+                            role.id === 'admin' || (!item.adminOnly && Boolean(matrix[item.id]?.[role.id]));
                           return (
                             <td key={role.id} className="px-6 py-4 text-center">
                               <div className="flex justify-center">
@@ -147,11 +125,12 @@ export default function Permissions() {
                                     checked={hasPerm}
                                     onChange={() => handleToggle(role.id, item.id, hasPerm)}
                                     className="sr-only peer"
-                                    disabled={role.id === 'admin'}
+                                    disabled={isLocked || toggleMutation.isPending}
+                                    aria-label={`${item.label} untuk ${role.name}`}
                                   />
                                   <div
                                     className={`w-11 h-6 bg-surface-subtle border border-outline rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-outline after:border after:rounded-full after:h-5 after:w-5 after:transition-all ${
-                                      role.id === 'admin'
+                                      isLocked
                                         ? 'peer-checked:bg-primary/40 opacity-50 cursor-not-allowed'
                                         : 'peer-checked:bg-primary peer-checked:border-primary'
                                     }`}
@@ -179,7 +158,8 @@ export default function Permissions() {
           <p className="text-sm font-semibold text-on-surface">Panduan Keamanan Akses</p>
           <ul className="text-xs text-on-surface-muted leading-relaxed space-y-1.5 list-disc pl-4 marker:text-primary">
             <li>Administrator (Master) memiliki akses penuh yang tidak dapat diubah.</li>
-            <li>Perubahan izin berdampak langsung pada menu navigasi pengguna terkait.</li>
+            <li>Pengaturan, pengguna, dan izin hanya dapat dibuka Administrator.</li>
+            <li>Izin ditegakkan di server; menu pengguna terkait menyesuaikan saat panel dimuat ulang.</li>
             <li>Status izin tersimpan otomatis setiap kali toggle diaktifkan atau dimatikan.</li>
           </ul>
         </div>

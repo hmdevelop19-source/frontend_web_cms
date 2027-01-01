@@ -153,7 +153,7 @@ export default function Settings() {
 
   useEffect(() => {
     if (!isAdmin()) {
-      navigate('/admin/dashboard');
+      navigate('/admin');
     }
   }, [isAdmin, navigate]);
 
