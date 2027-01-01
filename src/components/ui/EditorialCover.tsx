@@ -47,9 +47,9 @@ export default function EditorialCover({
         className="absolute inset-0 w-full h-full opacity-[0.16] pointer-events-none"
         preserveAspectRatio="xMidYMid slice"
       >
-        <circle cx="155" cy="25" r="56" fill="none" stroke="#0B4F3C" strokeWidth="0.75" />
+        <circle cx="155" cy="25" r="56" fill="none" stroke="var(--color-primary)" strokeWidth="0.75" />
         <circle cx="155" cy="25" r="38" fill="none" stroke="#C5A047" strokeWidth="0.75" />
-        <line x1="0" y1="96" x2="200" y2="96" stroke="#0B4F3C" strokeWidth="0.5" />
+        <line x1="0" y1="96" x2="200" y2="96" stroke="var(--color-primary)" strokeWidth="0.5" />
       </svg>
 
       <div className="relative z-10 w-11 h-11 rounded-full bg-surface/90 border border-outline-subtle shadow-xs flex items-center justify-center text-primary">

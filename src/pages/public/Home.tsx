@@ -422,7 +422,7 @@ export default function Home() {
 
           <div
             aria-hidden="true"
-            className="absolute inset-0 z-[2] bg-gradient-to-b from-[#041F17]/42 via-primary-deep/18 to-[#041F17]/52"
+            className="absolute inset-0 z-[2] bg-gradient-to-b from-primary-ink/42 via-primary-deep/18 to-primary-ink/52"
           />
           <div
             aria-hidden="true"
@@ -927,7 +927,7 @@ export default function Home() {
                     />
                     <div
                       aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-t from-[#041F17]/95 via-primary-deep/45 to-transparent"
+                      className="absolute inset-0 bg-gradient-to-t from-primary-ink/95 via-primary-deep/45 to-transparent"
                     />
                     <div className="relative z-10 h-full p-lg flex flex-col justify-between">
                       <div className="w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center text-champagne-gold">

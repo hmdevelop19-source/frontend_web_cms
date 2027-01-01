@@ -19,6 +19,8 @@ export function applyTheme(settings?: Partial<Settings> | null) {
     '--color-primary-hover': primary && mix(primary, 75, 'black'),
     '--color-primary-dark': primary && mix(primary, 85, 'black'),
     '--color-primary-deep': primary && mix(primary, 72, 'black'),
+    '--color-primary-night': primary && mix(primary, 55, 'black'),
+    '--color-primary-ink': primary && mix(primary, 38, 'black'),
     '--color-primary-light': primary && mix(primary, 80, 'white'),
     '--color-primary-tint': primary && mix(primary, 5, 'white'),
     '--color-primary-border': primary && mix(primary, 16, 'white'),

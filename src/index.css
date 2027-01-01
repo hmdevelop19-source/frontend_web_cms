@@ -9,6 +9,8 @@
   --color-primary-light: #167A53;
   --color-primary-dark: #074229;
   --color-primary-deep: #073A2C;
+  --color-primary-night: #062C21;
+  --color-primary-ink: #041F17;
   --color-primary-tint: #F4FFF8;
   --color-on-primary-tint: #0B4F3C;
   --color-primary-border: #DBE5DE;
@@ -299,7 +301,7 @@
     background-color: var(--color-champagne-gold);
   }
   .btn-thursina-emerald:hover {
-    color: #073A2C;
+    color: var(--color-primary-deep);
   }
 
   /* Thursina-exact center-expanding -45deg gloss flash over card thumbnails (fast 380ms) */

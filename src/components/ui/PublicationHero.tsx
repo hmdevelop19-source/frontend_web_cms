@@ -37,7 +37,7 @@ export default function PublicationHero({
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#062C21]/75 via-primary/85 to-[#062C21]/95"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary-night/75 via-primary/85 to-primary-night/95"
         />
         <div className="relative z-10 max-w-[780px] mx-auto flex flex-col items-center text-center gap-md">
           <TextMaskReveal immediate delay={0}>

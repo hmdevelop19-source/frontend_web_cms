@@ -152,7 +152,7 @@ export default function AdminLayout() {
 
       {/* Sidebar - Panyeppen Deep Forest Emerald Workspace */}
       <aside
-        className={`w-[264px] bg-gradient-to-b from-primary-deep via-primary to-[#063225] border-r border-white/10 text-white flex-col flex-shrink-0 z-50 transition-transform duration-300 ease-out shadow-xl overflow-hidden ${
+        className={`w-[264px] bg-gradient-to-b from-primary-deep via-primary to-primary-deep border-r border-white/10 text-white flex-col flex-shrink-0 z-50 transition-transform duration-300 ease-out shadow-xl overflow-hidden ${
           isMobileMenuOpen ? 'fixed inset-y-0 left-0 flex translate-x-0' : 'hidden md:flex translate-x-0'
         }`}
       >
@@ -183,11 +183,13 @@ export default function AdminLayout() {
               Dashboard
             </Link>
 
-            <div className="pt-5 pb-1.5">
-              <p className="px-6 text-[10px] font-semibold text-white/45 uppercase tracking-wider">
-                Publikasi &amp; Agenda
-              </p>
-            </div>
+            {['posts', 'categories', 'pengumumans', 'agendas'].some(canAccess) && (
+              <div className="pt-5 pb-1.5">
+                <p className="px-6 text-[10px] font-semibold text-white/45 uppercase tracking-wider">
+                  Publikasi &amp; Agenda
+                </p>
+              </div>
+            )}
 
             {canAccess('posts') && (
                 <Link
@@ -247,9 +249,11 @@ export default function AdminLayout() {
               </Link>
             )}
 
-            <div className="pt-5 pb-1.5">
-              <p className="px-6 text-[10px] font-semibold text-white/45 uppercase tracking-wider">Profil Lembaga</p>
-            </div>
+            {['pages', 'leaders', 'testimonials', 'facilities', 'recognitions'].some(canAccess) && (
+              <div className="pt-5 pb-1.5">
+                <p className="px-6 text-[10px] font-semibold text-white/45 uppercase tracking-wider">Profil Lembaga</p>
+              </div>
+            )}
 
             {canAccess('pages') && (
               <Link
@@ -326,9 +330,11 @@ export default function AdminLayout() {
               </Link>
             )}
 
-            <div className="pt-5 pb-1.5">
-              <p className="px-6 text-[10px] font-semibold text-white/45 uppercase tracking-wider">Media &amp; Visual</p>
-            </div>
+            {['media', 'videos', 'hero'].some(canAccess) && (
+              <div className="pt-5 pb-1.5">
+                <p className="px-6 text-[10px] font-semibold text-white/45 uppercase tracking-wider">Media &amp; Visual</p>
+              </div>
+            )}
 
             {canAccess('media') && (
               <Link
@@ -375,11 +381,13 @@ export default function AdminLayout() {
               </Link>
             )}
 
-            <div className="pt-5 pb-1.5">
-              <p className="px-6 text-[10px] font-semibold text-white/45 uppercase tracking-wider">
-                Interaksi &amp; Pesan
-              </p>
-            </div>
+            {['contact-messages'].some(canAccess) && (
+              <div className="pt-5 pb-1.5">
+                <p className="px-6 text-[10px] font-semibold text-white/45 uppercase tracking-wider">
+                  Interaksi &amp; Pesan
+                </p>
+              </div>
+            )}
 
             {canAccess('contact-messages') && (
               <Link

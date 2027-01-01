@@ -155,7 +155,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Statistics Cards & Chart */}
-        <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div className={`lg:col-span-8 grid grid-cols-1 gap-5 ${canMessages ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
           <div className="bg-surface rounded-2xl p-6 border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)]">
             <div className="flex justify-between items-start mb-4">
               <div className="w-10 h-10 rounded-xl bg-primary-tint border border-primary-border flex items-center justify-center text-primary">
@@ -186,22 +186,24 @@ export default function Dashboard() {
             </h3>
           </div>
 
-          <div className="bg-surface rounded-2xl p-6 border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)]">
-            <div className="flex justify-between items-start mb-4">
-              <div className="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center">
-                <Mail className="w-5 h-5" />
+          {canMessages && (
+            <div className="bg-surface rounded-2xl p-6 border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)]">
+              <div className="flex justify-between items-start mb-4">
+                <div className="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center">
+                  <Mail className="w-5 h-5" />
+                </div>
+                <span className="text-[11px] font-medium text-on-surface bg-champagne-gold/25 px-2.5 py-0.5 rounded-full">
+                  Kotak Masuk
+                </span>
               </div>
-              <span className="text-[11px] font-medium text-on-surface bg-champagne-gold/25 px-2.5 py-0.5 rounded-full">
-                Kotak Masuk
-              </span>
+              <p className="text-xs font-medium text-on-surface-muted">Pesan Masuk</p>
+              <h3 className="font-stat text-3xl font-semibold text-on-surface mt-1 tabular-nums">
+                {stats?.contact_messages ?? 0}
+              </h3>
             </div>
-            <p className="text-xs font-medium text-on-surface-muted">Pesan Masuk</p>
-            <h3 className="font-stat text-3xl font-semibold text-on-surface mt-1 tabular-nums">
-              {stats?.contact_messages ?? 0}
-            </h3>
-          </div>
+          )}
 
-          <div className="sm:col-span-3 bg-surface rounded-2xl p-6 border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)]">
+          <div className="sm:col-span-full bg-surface rounded-2xl p-6 border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)]">
             <div className="flex justify-between items-center mb-6">
               <h2 className="font-title text-base font-semibold text-on-surface">Publikasi Warta per Bulan</h2>
               <span className="text-xs font-medium text-on-surface-muted bg-surface-subtle border border-outline-subtle rounded-full px-3 py-1">
@@ -213,8 +215,8 @@ export default function Dashboard() {
                 <AreaChart data={chartData}>
                   <defs>
                     <linearGradient id="colorValueEmerald" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0B4F3C" stopOpacity={0.18} />
-                      <stop offset="95%" stopColor="#0B4F3C" stopOpacity={0} />
+                      <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.18} />
+                      <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EFEFF4" />
@@ -241,7 +243,7 @@ export default function Dashboard() {
                   <Area
                     type="monotone"
                     dataKey="value"
-                    stroke="#0B4F3C"
+                    stroke="var(--color-primary)"
                     strokeWidth={2.5}
                     fillOpacity={1}
                     fill="url(#colorValueEmerald)"

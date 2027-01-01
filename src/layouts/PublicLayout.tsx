@@ -468,7 +468,7 @@ export default function PublicLayout() {
         }`}
       >
         <div
-          className="absolute inset-0 bg-[#041F17]/55 backdrop-blur-sm"
+          className="absolute inset-0 bg-primary-ink/55 backdrop-blur-sm"
           onClick={() => setIsMobileMenuOpen(false)}
         />
         <div
