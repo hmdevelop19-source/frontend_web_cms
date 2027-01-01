@@ -5,7 +5,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 import RichTextEditor from '../../components/admin/RichTextEditor';
 import MediaSelector from '../../components/admin/MediaSelector';
+import { PageMenuCard, PageSlugField } from '../../components/admin/PageNavigationFields';
+import { pagePath, slugify, type PageMenuForm } from '../../lib/pages';
 import { getImageUrl } from '../../lib/utils';
+import { useAuthStore } from '../../store/authStore';
 import type { Page } from '../../types';
 
 interface RichTextEditorHandle {
@@ -17,6 +20,8 @@ interface UpdatePagePayload {
   content: string;
   status: 'published' | 'draft';
   image_id: number | null;
+  slug: string;
+  menu?: PageMenuForm;
   meta_title: string;
   meta_description: string;
 }
@@ -27,13 +32,6 @@ interface ApiValidationError {
       message?: string;
     };
   };
-}
-
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^\w ]+/g, '')
-    .replace(/ +/g, '-');
 }
 
 function hasEditorContent(html: string): boolean {
@@ -49,7 +47,10 @@ export default function PagesEdit() {
   const [mediaMode, setMediaMode] = useState<'cover' | 'editor'>('cover');
   const editorRef = useRef<RichTextEditorHandle>(null);
 
+  const canMenus = useAuthStore((state) => state.canAccess)('menus');
   const [title, setTitle] = useState('');
+  const [slug, setSlug] = useState('');
+  const [menu, setMenu] = useState<PageMenuForm>({ show: false, label: '', parent_id: null });
   const [content, setContent] = useState('');
   const [status, setStatus] = useState<'published' | 'draft'>('draft');
   const [image, setImage] = useState('');
@@ -72,6 +73,12 @@ export default function PagesEdit() {
   useEffect(() => {
     if (page) {
       setTitle(page.title || '');
+      setSlug(page.slug);
+      setMenu({
+        show: Boolean(page.menu?.is_active),
+        label: page.menu?.label ?? '',
+        parent_id: page.menu?.parent_id ?? null,
+      });
       setContent(page.content || '');
       setStatus(page.status || 'draft');
       setImageId(page.image_id || null);
@@ -85,11 +92,16 @@ export default function PagesEdit() {
     }
   }, [page]);
 
+  const refreshPages = () => {
+    for (const key of ['admin-pages', 'admin-page', 'admin-menus', 'public-menus', 'public-page']) {
+      queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  };
+
   const updateMutation = useMutation({
     mutationFn: (payload: UpdatePagePayload) => api.put(`/pages/${id}`, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-pages'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-page', id] });
+      refreshPages();
     },
     onError: (err: ApiValidationError) => {
       setError(err.response?.data?.message || 'Gagal memperbarui laman.');
@@ -99,7 +111,7 @@ export default function PagesEdit() {
   const deleteMutation = useMutation({
     mutationFn: () => api.delete(`/pages/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-pages'] });
+      refreshPages();
       navigate('/admin/pages');
     },
     onError: (err: ApiValidationError) => {
@@ -150,13 +162,15 @@ export default function PagesEdit() {
         image_id: imageId,
         meta_title: metaTitle,
         meta_description: metaDescription,
+        slug,
+        menu: canMenus ? menu : undefined,
       },
       { onSuccess: () => navigate('/admin/pages') }
     );
   };
 
   const handleDelete = () => {
-    if (window.confirm('Hapus laman ini secara permanen?')) deleteMutation.mutate();
+    if (window.confirm('Pindahkan laman ini ke tong sampah? Menunya ikut disembunyikan dari situs.')) deleteMutation.mutate();
   };
 
   if (isFetching) {
@@ -199,6 +213,16 @@ export default function PagesEdit() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
+          {page?.status === 'published' && (
+            <a
+              href={pagePath(page.slug)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium text-primary hover:underline"
+            >
+              <Globe className="w-3.5 h-3.5" /> Lihat Laman
+            </a>
+          )}
           {error && (
             <span className="text-red-600 text-xs font-medium bg-red-50 px-3 py-1.5 rounded-full border border-red-200">
               {error}
@@ -241,6 +265,13 @@ export default function PagesEdit() {
                 className="w-full font-headline text-2xl sm:text-3xl font-semibold text-on-surface border-none focus:outline-none focus:ring-0 placeholder:text-on-surface-muted/40 bg-transparent"
               />
             </div>
+            <PageSlugField
+              slug={slug}
+              title={title}
+              onChange={setSlug}
+              locked={page?.slug_locked}
+              savedSlug={page?.slug}
+            />
             <div className="p-4 space-y-2">
               <div className="flex items-center justify-between px-1">
                 <label className="text-xs font-medium text-on-surface-muted">
@@ -318,7 +349,7 @@ export default function PagesEdit() {
                 <div className="flex items-center gap-2 text-xs text-on-surface-muted">
                   <Globe className="w-3.5 h-3.5" />
                   <span className="truncate">
-                    {window.location.origin}/profil/{slugify(title) || 'judul-laman'}
+                    {window.location.origin}/profil/{slug || slugify(title) || 'judul-laman'}
                   </span>
                 </div>
                 <h3 className="text-base font-semibold text-primary truncate">
@@ -380,6 +411,10 @@ export default function PagesEdit() {
               </div>
             </div>
           </div>
+
+          {canMenus && (
+            <PageMenuCard value={menu} onChange={setMenu} title={title} isDraft={status === 'draft'} menuId={page?.menu?.id} />
+          )}
 
           <div className="bg-surface border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)] rounded-2xl overflow-hidden text-left">
             <div className="border-b border-outline-subtle px-5 py-3.5 bg-surface-subtle/40">

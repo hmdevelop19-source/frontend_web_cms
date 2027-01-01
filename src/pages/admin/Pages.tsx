@@ -1,4 +1,4 @@
-import { Search, FileText, Trash2, Edit3, Globe, Plus, RefreshCw } from 'lucide-react';
+import { Search, FileText, Trash2, Edit3, Globe, Navigation, Plus, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -42,9 +42,15 @@ export default function Pages() {
     },
   });
 
+  const refreshPages = () => {
+    for (const key of ['admin-pages', 'admin-menus', 'public-menus', 'public-page']) {
+      queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  };
+
   const deleteMutation = useMutation({
     mutationFn: (id: number) => api.delete(`/pages/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-pages'] }),
+    onSuccess: refreshPages,
     onError: (err: ApiValidationError) => {
       alert('Gagal menghapus laman. ' + (err.response?.data?.message || ''));
     },
@@ -52,13 +58,13 @@ export default function Pages() {
 
   const restoreMutation = useMutation({
     mutationFn: (id: number) => api.post(`/pages/${id}/restore`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-pages'] }),
+    onSuccess: refreshPages,
     onError: () => alert('Gagal mengembalikan laman.'),
   });
 
   const forceDeleteMutation = useMutation({
     mutationFn: (id: number) => api.delete(`/pages/${id}/force`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-pages'] }),
+    onSuccess: refreshPages,
     onError: () => alert('Gagal menghapus permanen laman.'),
   });
 
@@ -67,7 +73,7 @@ export default function Pages() {
       if (window.confirm('Hapus laman ini secara permanen? Tindakan ini tidak dapat dibatalkan.')) {
         forceDeleteMutation.mutate(id);
       }
-    } else if (window.confirm('Pindahkan laman ini ke tong sampah?')) {
+    } else if (window.confirm('Pindahkan laman ini ke tong sampah? Menunya ikut disembunyikan dari situs.')) {
       deleteMutation.mutate(id);
     }
   };
@@ -207,6 +213,12 @@ export default function Pages() {
                             {row.title}
                           </p>
                           <code className="text-xs text-primary/70 font-mono block mt-0.5">/profil/{row.slug}</code>
+                          {row.menu?.is_active && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-on-surface-muted mt-1">
+                              <Navigation className="w-3 h-3" /> Menu:{' '}
+                              {row.menu.parent ? `${row.menu.parent.label} › ${row.menu.label}` : row.menu.label}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </td>

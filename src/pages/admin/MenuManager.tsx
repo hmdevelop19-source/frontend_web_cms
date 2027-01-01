@@ -3,13 +3,58 @@ import {
   ExternalLink, Globe, ChevronUp, ChevronDown, RefreshCw 
 } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { useAuthStore } from '../../store/authStore';
-import type { Menu } from '../../types';
+import { pagePath } from '../../lib/pages';
+import type { Menu, Page } from '../../types';
+
+const PAGE_ISSUES: Record<string, string> = {
+  draft: 'Laman masih draf, menu disembunyikan',
+  trashed: 'Laman di tong sampah, menu disembunyikan',
+  missing: 'Laman belum ada, menu disembunyikan',
+};
+
+/** Tautan ke laman statis yang dituju menu, dengan peringatan bila belum bisa dibuka pengunjung. */
+function MenuPageLink({ menu, canPages }: { menu: Menu; canPages: boolean }) {
+  if (!menu.page) return null;
+  const { id, status } = menu.page;
+  const issue = PAGE_ISSUES[status];
+  const slug = menu.url.split('/').pop() ?? '';
+  const createUrl = `/admin/pages/create?${new URLSearchParams({
+    menu: '1',
+    title: menu.label,
+    slug,
+    parent: String(menu.parent_id ?? ''),
+  })}`;
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] font-semibold">
+      {issue && <span className="text-warning">{issue}</span>}
+      {canPages && status === 'missing' && (
+        <Link to={createUrl} className="text-primary hover:underline">Buat laman</Link>
+      )}
+      {canPages && id && status !== 'trashed' && (
+        <Link to={`/admin/pages/edit/${id}`} className="text-primary hover:underline">Edit laman</Link>
+      )}
+      {canPages && status === 'trashed' && (
+        <Link to="/admin/pages" className="text-primary hover:underline">Buka Laman Statis</Link>
+      )}
+    </div>
+  );
+}
+
+const errorMessage = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { message?: string } } }).response?.data?.message || fallback;
 
 export default function MenuManager() {
   const queryClient = useQueryClient();
+  const refreshMenus = () => {
+    for (const key of ['admin-menus', 'admin-pages', 'admin-page', 'public-menus']) {
+      queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  };
   const [showForm, setShowForm] = useState(false);
   const [editingMenu, setEditingMenu] = useState<Menu | null>(null);
   
@@ -21,6 +66,12 @@ export default function MenuManager() {
 
   const { canWrite } = useAuthStore();
   const hasWriteAccess = canWrite('menus');
+  const canPages = canWrite('pages');
+
+  const { data: pages = [] } = useQuery<Pick<Page, 'id' | 'title' | 'slug' | 'status'>[]>({
+    queryKey: ['admin-pages', 'menu-options'],
+    queryFn: async () => (await api.get('/menus/pages')).data,
+  });
 
   const { data: menus = [], isLoading } = useQuery<Menu[]>({
     queryKey: ['admin-menus'],
@@ -40,33 +91,33 @@ interface MenuPayload {
   const createMutation = useMutation({
     mutationFn: (data: MenuPayload) => api.post('/menus', data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-menus'] });
+      refreshMenus();
       resetForm();
     },
-    onError: () => alert('Gagal menyimpan menu.'),
+    onError: (err) => alert(errorMessage(err, 'Gagal menyimpan menu.')),
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: MenuPayload }) => api.put(`/menus/${id}`, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-menus'] });
+      refreshMenus();
       resetForm();
     },
-    onError: () => alert('Gagal memperbarui menu.'),
+    onError: (err) => alert(errorMessage(err, 'Gagal memperbarui menu.')),
   });
 
   const reorderMutation = useMutation({
     mutationFn: (reorderedMenus: Array<{ id: number; order: number }>) =>
       api.post('/menus/reorder', { menus: reorderedMenus }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-menus'] });
+      refreshMenus();
     },
     onError: () => alert('Gagal memperbarui urutan menu.'),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => api.delete(`/menus/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-menus'] }),
+    onSuccess: () => refreshMenus(),
     onError: () => alert('Gagal menghapus menu.'),
   });
 
@@ -124,9 +175,11 @@ interface MenuPayload {
     }
   };
 
-  const handleDelete = (id: number) => {
-    if (window.confirm('Hapus menu ini?')) {
-      deleteMutation.mutate(id);
+  const handleDelete = (menu: Menu) => {
+    const count = menu.children?.length ?? 0;
+    const message = count ? `Hapus menu “${menu.label}” beserta ${count} submenunya?` : `Hapus menu “${menu.label}”?`;
+    if (window.confirm(message)) {
+      deleteMutation.mutate(menu.id);
     }
   };
 
@@ -176,6 +229,26 @@ interface MenuPayload {
                 </div>
                 
                 <div>
+                  <label htmlFor="menu-page" className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Laman Statis</label>
+                  <select
+                    id="menu-page"
+                    value={pages.find((p) => pagePath(p.slug) === url)?.slug ?? ''}
+                    onChange={(e) => {
+                      const selected = pages.find((p) => p.slug === e.target.value);
+                      if (!selected) return setUrl('');
+                      setUrl(pagePath(selected.slug));
+                      if (!label.trim()) setLabel(selected.title);
+                    }}
+                    className="w-full border border-slate-200 bg-slate-50/50 rounded-lg px-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-primary/10 transition-all cursor-pointer"
+                  >
+                    <option value="">-- Bukan laman statis --</option>
+                    {pages.map((p) => (
+                      <option key={p.id} value={p.slug}>{p.title}{p.status === 'draft' ? ' (draf)' : ''}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">URL / Tautan</label>
                   <div className="relative group">
                     <input 
@@ -200,7 +273,7 @@ interface MenuPayload {
                     className="w-full border border-slate-200 bg-slate-50/50 rounded-lg px-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-primary/10 transition-all appearance-none cursor-pointer"
                   >
                     <option value="">-- Menu Utama --</option>
-                    {menus.filter(m => m.id !== editingMenu?.id).map(m => (
+                    {menus.filter(m => m.id !== editingMenu?.id && !editingMenu?.children?.length).map(m => (
                       <option key={m.id} value={m.id}>{m.label}</option>
                     ))}
                   </select>
@@ -250,7 +323,7 @@ interface MenuPayload {
                     </button>
                   ))}
                 </div>
-                <p className="text-[9px] text-slate-400 mt-4 leading-relaxed font-medium italic">Klik tombol di atas untuk mengisi form secara otomatis dengan rute halaman yang baru saja kita buat.</p>
+                <p className="text-[9px] text-slate-400 mt-4 leading-relaxed font-medium italic">Klik tombol di atas untuk mengisi form secara otomatis.</p>
               </div>
 
               <div className="md:col-span-3 pt-6 flex justify-end gap-3 border-t border-slate-100">
@@ -303,6 +376,7 @@ interface MenuPayload {
                         <div className="flex items-center gap-2 mt-0.5">
                           <code className="text-[10px] text-slate-400 font-mono">{menu.url}</code>
                         </div>
+                        <MenuPageLink menu={menu} canPages={canPages} />
                       </div>
                     </div>
                     
@@ -345,7 +419,7 @@ interface MenuPayload {
                         <Edit2 className="w-4 h-4" />
                       </button>
                       <button 
-                        onClick={() => handleDelete(menu.id)}
+                        onClick={() => handleDelete(menu)}
                         className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -360,8 +434,14 @@ interface MenuPayload {
                         <div key={child.id} className="flex items-center px-6 py-3 hover:bg-white transition-all group/child">
                            <div className="flex-1 flex items-center gap-3">
                               <div className="w-1.5 h-1.5 rounded-full bg-slate-200 group-hover/child:bg-secondary"></div>
-                              <span className="font-semibold text-slate-600 text-xs">{child.label}</span>
-                              <span className="text-[10px] text-slate-400 font-mono">({child.url})</span>
+                              <div>
+                                <span className="font-semibold text-slate-600 text-xs">{child.label}</span>{' '}
+                                <span className="text-[10px] text-slate-400 font-mono">({child.url})</span>
+                                {!child.is_active && (
+                                  <span className="ml-2 text-[10px] font-bold text-slate-400 uppercase">Nonaktif</span>
+                                )}
+                                <MenuPageLink menu={child} canPages={canPages} />
+                              </div>
                            </div>
                            
                            <div className="w-24 flex items-center gap-1">
@@ -383,7 +463,7 @@ interface MenuPayload {
 
                            <div className="w-28 flex justify-end gap-1">
                               <button onClick={() => handleEdit(child)} className="p-2 text-primary bg-primary/10 rounded-lg"><Edit2 className="w-3.5 h-3.5" /></button>
-                              <button onClick={() => handleDelete(child.id)} className="p-2 text-red-500 bg-red-50 rounded-lg"><Trash2 className="w-3.5 h-3.5" /></button>
+                              <button onClick={() => handleDelete(child)} className="p-2 text-red-500 bg-red-50 rounded-lg"><Trash2 className="w-3.5 h-3.5" /></button>
                            </div>
                         </div>
                       ))}

@@ -1,16 +1,26 @@
 import { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Calendar } from 'lucide-react';
+import { ArrowLeft, Calendar, Edit3, Plus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/api';
 import SEO from '../../components/SEO';
 import EditorialPageHeader from '../../components/ui/EditorialPageHeader';
 import Skeleton from '../../components/ui/Skeleton';
 import { BentoReveal } from '../../components/motion/ScrollEffects';
-import type { Page } from '../../types';
+import { useAuthStore } from '../../store/authStore';
+import { findMenuByPath, pagePath } from '../../lib/pages';
+import type { Menu, Page } from '../../types';
 
 export default function PageDetail() {
   const { slug } = useParams<{ slug: string }>();
+
+  const canEdit = useAuthStore((state) => state.canAccess)('pages');
+
+  // Query yang sama dengan PublicLayout, jadi tidak ada permintaan tambahan
+  const { data: menus = [] } = useQuery<Menu[]>({
+    queryKey: ['public-menus'],
+    queryFn: async () => (await api.get('/public/menus')).data,
+  });
 
   const { data: page, isLoading, error } = useQuery<Page>({
     queryKey: ['public-page', slug],
@@ -18,6 +28,7 @@ export default function PageDetail() {
       const response = await api.get(`/public/pages/${slug}`);
       return response.data;
     },
+    retry: (count, err) => (err as { response?: { status?: number } }).response?.status !== 404 && count < 2,
   });
 
   useEffect(() => {
@@ -46,17 +57,34 @@ export default function PageDetail() {
           <p className="font-body text-[15px] text-on-surface-muted mb-lg">
             Halaman profil yang Anda cari tidak tersedia.
           </p>
-          <Link
-            to="/profil"
-            className="inline-flex items-center gap-xs rounded-xl bg-primary text-on-primary px-xl py-2.5 font-display text-[14px] font-bold hover:bg-primary-hover transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-            <span>Kembali ke Profil</span>
-          </Link>
+          <div className="flex flex-wrap justify-center gap-sm">
+            <Link
+              to="/profil"
+              className="inline-flex items-center gap-xs rounded-xl bg-primary text-on-primary px-xl py-2.5 font-display text-[14px] font-bold hover:bg-primary-hover transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+              <span>Kembali ke Profil</span>
+            </Link>
+            {canEdit && (
+              <Link
+                to={`/admin/pages/create?slug=${encodeURIComponent(slug ?? '')}`}
+                className="inline-flex items-center gap-xs rounded-xl border border-primary-border text-primary px-xl py-2.5 font-display text-[14px] font-bold hover:bg-primary-tint transition-colors"
+              >
+                <Plus className="w-4 h-4" strokeWidth={1.5} />
+                <span>Buat Laman Ini</span>
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     );
   }
+
+  // Judul kecil, breadcrumb, dan laman terkait mengikuti susunan Manajemen Navigasi
+  const placement = findMenuByPath(menus, pagePath(page.slug));
+  const parent = placement?.parent;
+  const currentLabel = placement?.menu.label ?? page.title;
+  const siblings = parent?.children ?? placement?.menu.children ?? [];
 
   const pageSchema = {
     '@context': 'https://schema.org',
@@ -80,13 +108,52 @@ export default function PageDetail() {
       />
 
       <EditorialPageHeader
-        eyebrow="Detail Profil"
+        eyebrow={parent?.label ?? (placement ? currentLabel : 'Profil Lembaga')}
         title={page.title}
-        breadcrumbs={[{ label: 'Profil Lembaga', path: '/profil' }, { label: page.title }]}
+        breadcrumbs={[
+          ...(parent
+            ? [{ label: parent.label, path: parent.url }]
+            : placement
+              ? []
+              : [{ label: 'Profil Lembaga', path: '/profil' }]),
+          { label: currentLabel },
+        ]}
         align="left"
-      />
+      >
+        {canEdit && (
+          <Link
+            to={`/admin/pages/edit/${page.id}`}
+            className="inline-flex items-center gap-xs rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-white px-lg py-2 font-label text-[13px] font-semibold transition-colors"
+          >
+            <Edit3 className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>Edit Laman</span>
+          </Link>
+        )}
+      </EditorialPageHeader>
 
       <section className="max-w-[960px] mx-auto px-md sm:px-xl pt-xl">
+        {siblings.length > 1 && (
+          <nav aria-label={parent?.label ?? currentLabel} className="flex flex-wrap gap-xs mb-lg">
+            {siblings.map((item) => {
+              const isCurrent = item.url === pagePath(page.slug);
+              return (
+                <Link
+                  key={item.id}
+                  to={item.url}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className={`px-lg py-2 rounded-full border font-label text-[13px] font-semibold transition-colors ${
+                    isCurrent
+                      ? 'bg-primary text-on-primary border-primary'
+                      : 'bg-surface text-on-surface-muted border-outline-subtle hover:text-primary hover:border-primary-border'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+
         {page.image_url && (
           <BentoReveal className="mb-xl rounded-2xl overflow-hidden border border-outline-subtle shadow-[0_20px_50px_-15px_rgba(29,29,31,0.1)]">
             <img src={page.image_url} alt={page.title} className="w-full max-h-[420px] object-cover block" />

@@ -66,6 +66,8 @@ export interface Page {
   image?: string;
   image_url?: string;
   status: 'published' | 'draft';
+  slug_locked?: boolean;
+  menu?: (Menu & { parent?: Pick<Menu, 'id' | 'label'> | null }) | null;
   created_at: string;
   updated_at: string;
 }
@@ -238,6 +240,8 @@ export interface Menu {
   is_active: boolean;
   parent_id?: number;
   children?: Menu[];
+  /** Laman statis yang dituju; null bila menu bukan tautan laman. */
+  page?: { id: number | null; status: 'published' | 'draft' | 'trashed' | 'missing' } | null;
   created_at?: string;
   updated_at?: string;
 }

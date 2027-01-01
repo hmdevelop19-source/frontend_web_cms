@@ -1,11 +1,14 @@
 import { ArrowLeft, Image as ImageIcon, ChevronDown, Loader2, Save, FileText, Search, Globe } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useState, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 import MediaSelector from '../../components/admin/MediaSelector';
 import RichTextEditor from '../../components/admin/RichTextEditor';
+import { PageMenuCard, PageSlugField } from '../../components/admin/PageNavigationFields';
+import { slugify, type PageMenuForm } from '../../lib/pages';
 import { getImageUrl } from '../../lib/utils';
+import { useAuthStore } from '../../store/authStore';
 
 interface RichTextEditorHandle {
   insertImage: (url: string) => void;
@@ -18,6 +21,8 @@ interface CreatePagePayload {
   meta_description: string;
   status: 'published' | 'draft';
   image_id: number | null;
+  slug: string;
+  menu?: PageMenuForm;
 }
 
 interface ApiValidationError {
@@ -26,13 +31,6 @@ interface ApiValidationError {
       message?: string;
     };
   };
-}
-
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^\w ]+/g, '')
-    .replace(/ +/g, '-');
 }
 
 function hasEditorContent(html: string): boolean {
@@ -47,7 +45,17 @@ export default function PagesCreate() {
   const [mediaMode, setMediaMode] = useState<'cover' | 'editor'>('cover');
   const editorRef = useRef<RichTextEditorHandle>(null);
 
-  const [title, setTitle] = useState('');
+  const canMenus = useAuthStore((state) => state.canAccess)('menus');
+
+  // Manajemen Navigasi membuka form ini dengan data menu yang lamannya belum ada
+  const [params] = useSearchParams();
+  const [title, setTitle] = useState(params.get('title') ?? '');
+  const [slug, setSlug] = useState(slugify(params.get('slug') ?? ''));
+  const [menu, setMenu] = useState<PageMenuForm>({
+    show: params.has('menu'),
+    label: params.has('menu') ? (params.get('title') ?? '') : '',
+    parent_id: Number(params.get('parent')) || null,
+  });
   const [content, setContent] = useState('');
   const [status, setStatus] = useState<'published' | 'draft'>('draft');
   const [image, setImage] = useState('');
@@ -59,7 +67,9 @@ export default function PagesCreate() {
   const createMutation = useMutation({
     mutationFn: (payload: CreatePagePayload) => api.post('/pages', payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-pages'] });
+      for (const key of ['admin-pages', 'admin-menus', 'public-menus', 'public-page']) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
       navigate('/admin/pages');
     },
     onError: (err: ApiValidationError) => {
@@ -90,6 +100,8 @@ export default function PagesCreate() {
       meta_description: metaDescription,
       status: postStatus,
       image_id: imageId || null,
+      slug,
+      menu: canMenus ? menu : undefined,
     });
   };
 
@@ -157,6 +169,7 @@ export default function PagesCreate() {
                 className="w-full font-headline text-2xl sm:text-3xl font-semibold text-on-surface border-none focus:outline-none focus:ring-0 placeholder:text-on-surface-muted/40 bg-transparent"
               />
             </div>
+            <PageSlugField slug={slug} title={title} onChange={setSlug} />
             <div className="p-4 space-y-2">
               <div className="flex items-center justify-between px-1">
                 <label className="text-xs font-medium text-on-surface-muted">
@@ -234,7 +247,7 @@ export default function PagesCreate() {
                 <div className="flex items-center gap-2 text-xs text-on-surface-muted">
                   <Globe className="w-3.5 h-3.5" />
                   <span className="truncate">
-                    {window.location.origin}/profil/{slugify(title) || 'judul-laman'}
+                    {window.location.origin}/profil/{slug || slugify(title) || 'judul-laman'}
                   </span>
                 </div>
                 <h3 className="text-base font-semibold text-primary truncate">
@@ -274,6 +287,10 @@ export default function PagesCreate() {
               </div>
             </div>
           </div>
+
+          {canMenus && (
+            <PageMenuCard value={menu} onChange={setMenu} title={title} isDraft={status === 'draft'} />
+          )}
 
           <div className="bg-surface border border-outline-subtle shadow-[0_8px_30px_-12px_rgba(29,29,31,0.05)] rounded-2xl overflow-hidden">
             <div className="border-b border-outline-subtle px-5 py-3.5 bg-surface-subtle/40">
